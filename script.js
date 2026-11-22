@@ -71,6 +71,12 @@
                 'Constitucion - Jose Leon Suarez - Boulogne',
                 'Tigre - Gral. Rodriguez'
             ]
+        },
+        // ✅ NUEVO
+        lineaSiete: {
+            nombre: 'Empresa Linea Siete S.A. de T.',
+            lineas: ['307'],
+            ramales: ['E']
         }
     };
 
@@ -84,7 +90,9 @@
         chubut: ['name','int','modelo','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion'],
         mogsma: ['name','int','sda-term-i','llg-term-i','sda-term-v','llg-term-v'],
         tum: ['name','legajo','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion'],
-        unionCarcovena: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion']
+        unionCarcovena: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion'],
+        // ✅ NUEVO
+        lineaSiete: ['name','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v']
     };
 
     const TODOS_CAMPOS = ['name','legajo','int','modelo','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','adelanto_atraso_ida','adelanto_atraso_vuelta'];
@@ -1043,6 +1051,8 @@
         if (formato === 'laUnionVicenteLopez') requeridosBase.push('receso');
         if (formato === 'chubut') requeridosBase.push('receso');
         if (formato === 'tum') requeridosBase.push('legajo','receso');
+        // ✅ NUEVO
+        if (formato === 'lineaSiete') requeridosBase.push('receso');
 
         const faltantes = requeridosBase.filter(id => {
             const el = document.getElementById(id);
@@ -1315,6 +1325,24 @@ VUELTA:
   *ACCIDENTES*: 
 
     *SATISFACCIÓN*: ${satisfaccion || '_________________'}
+`.trim();
+        } else if (formato === 'lineaSiete') {
+            // ✅ NUEVO
+            plantilla = `
+*Planilla: Empresa Linea Siete S.A.*
+*Linea:* ${linea || '—'}
+*Interno:* ${interno}
+*Ramal:* ${ramal || '—'}
+*Horarios IDA:*
+* *Salida:* ${sdaTermI}
+* *Llegada:* ${llgTermI}
+
+*ESPERA*
+* *Espera:* ${recesoValor}
+
+*Horarios VUELTA*           
+* *Salida:* ${sdaTermV}
+* *Llegada:* ${llgTermV}
 `.trim();
         }
 
