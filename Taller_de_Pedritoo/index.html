@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -18,7 +18,6 @@
 
   <section id="inicio" class="tab-section active">
 
-    <!-- BOTONES USUARIO NORMAL -->
     <div class="recuadro">
       <h3>¿Quieres acceder al catálogo de armados que tiene nuestro taller?</h3>
       <p>Actualmente nuestro catálogo <strong style="color: red;">no está disponible</strong>, pero nosotros esperamos que para fin de año esté listo.</p>
@@ -41,7 +40,6 @@
       <button class="primary" onclick="verificarNUT('estado')">Verificar el NUT</button>
     </div>
 
-    <!-- BOTONES ADMIN -->
     <div id="nuevo-pedido" class="recuadro clickable admin-only" style="display:none;" onclick="switchTab('nuevo-pedido-pag')">
       <h3>¿Quieres cargar un nuevo pedido?</h3>
       <p>Haz clic para acceder al sistema de carga de modelos.</p>
@@ -89,29 +87,37 @@
       <hr class="mini">
 
       <strong>Personal que está atendiendo tu pedido:</strong>
-      <input type="text" id="np-personal">
+      <input type="text" id="np-personal" value="Pedritoo" readonly>
       <hr class="mini">
+
       <strong>Detalles del pedido:</strong>
       <div id="np-cosas"></div>
       <button class="primary" onclick="addCosaInput('np-cosas','np-cosa')">+ Agregar detalle</button>
+      <p class="field-hint">El estado del pedido se calcula automáticamente según los detalles marcados.</p>
       <hr class="mini">
-      <strong>Estado del pedido:</strong>
-      <select id="np-estado">
-        <option value="">-- Seleccionar --</option>
-        <option value="Solamente tomado">Solamente tomado</option>
-        <option value="En proceso">En proceso</option>
-        <option value="Terminado">Terminado</option>
-      </select>
+
+      <strong>Estado del pedido (automático):</strong>
+      <input type="text" id="np-estado" readonly value="Solamente tomado">
       <hr class="mini">
-      <strong>Precio del Pedido:</strong>
-      <input type="number" id="np-precio" step="0.01">
+
+      <strong>Modificaciones y precios:</strong>
+      <div id="np-modificaciones"></div>
+      <button class="primary" onclick="addModificacionRow('np-modificaciones')">+ Agregar modificación</button>
+      <p class="field-hint">Cada modificación suma al <strong>Precio del Pedido</strong>.</p>
       <hr class="mini">
+
+      <strong>Precio del Pedido (suma de modificaciones):</strong>
+      <input type="number" id="np-precio" step="0.01" readonly>
+      <hr class="mini">
+
       <strong>Descuentos aplicados en total:</strong>
-      <input type="number" id="np-descuento" step="0.01">
+      <input type="number" id="np-descuento" step="0.01" min="0">
       <hr class="mini">
+
       <strong>Total a pagar (calculado automáticamente):</strong>
       <input type="number" id="np-precio-total" readonly>
       <hr class="mini">
+
       <strong>Estado del pago:</strong>
       <select id="np-estado-pago">
         <option value="">-- Seleccionar --</option>
@@ -119,31 +125,40 @@
         <option value="No pagado">No pagado</option>
       </select>
       <hr class="mini">
+
       <strong>Modelo del Pedido:</strong>
       <input type="text" id="np-mod">
       <hr class="mini">
+
       <strong>Notas extras:</strong>
       <input type="text" id="np-notas">
       <hr class="mini">
+
       <strong>Fotos de referencia (URLs separadas por coma y espacio):</strong>
       <textarea id="np-imagenes-referencia" rows="3" placeholder="https://ejemplo.com/img1.png, https://ejemplo.com/img2.png"></textarea>
       <hr class="mini">
+
       <strong>Fotos del pedido terminado (URLs separadas por coma y espacio):</strong>
       <textarea id="np-imagenes-terminado" rows="3" placeholder="https://ejemplo.com/final1.png, https://ejemplo.com/final2.png"></textarea>
       <hr class="mini">
+
       <button class="primary" onclick="saveNuevoPedido()">Guardar Pedido</button>
     </div>
   </section>
 
   <!-- ================== MODIFICAR PEDIDO ================== -->
   <section id="mod-pedido-pag" class="tab-section admin-only" style="display:none;">
-    <button class="back-btn" onclick="switchTab('inicio')">← Volver al inicio</button>
+    <div class="btn-row" style="margin-bottom:18px;">
+      <button class="back-btn" style="margin:0;" onclick="goBack()">← Volver atrás</button>
+      <button class="back-btn" style="margin:0;" onclick="switchTab('inicio', {force:true})">🏠 Ir al inicio</button>
+    </div>
     <h2>Modificar Pedido</h2>
 
     <div class="recuadro">
       <strong>NUT del Pedido:</strong>
       <input type="text" id="mp-nut" readonly>
       <hr class="mini">
+
       <strong>Cliente que hizo el pedido:</strong>
       <div class="buscador-fila">
         <select id="mp-cliente-select">
@@ -152,30 +167,39 @@
         <button class="primary" type="button" onclick="abrirModalCliente('mod')">+ Nuevo cliente</button>
       </div>
       <hr class="mini">
+
       <strong>Personal que está atendiendo tu pedido:</strong>
-      <input type="text" id="mp-personal">
+      <input type="text" id="mp-personal" value="Pedritoo" readonly>
       <hr class="mini">
+
       <strong>Detalles del pedido:</strong>
       <div id="mp-cosas"></div>
       <button class="primary" onclick="addCosaInput('mp-cosas','mp-cosa')">+ Agregar detalle</button>
+      <p class="field-hint">El estado del pedido se calcula automáticamente según los detalles marcados.</p>
       <hr class="mini">
-      <strong>Estado del pedido:</strong>
-      <select id="mp-estado">
-        <option value="">-- Seleccionar --</option>
-        <option value="Solamente tomado">Solamente tomado</option>
-        <option value="En proceso">En proceso</option>
-        <option value="Terminado">Terminado</option>
-      </select>
+
+      <strong>Estado del pedido (automático):</strong>
+      <input type="text" id="mp-estado" readonly value="Solamente tomado">
       <hr class="mini">
-      <strong>Precio del Pedido:</strong>
-      <input type="number" id="mp-precio" step="0.01">
+
+      <strong>Modificaciones y precios:</strong>
+      <div id="mp-modificaciones"></div>
+      <button class="primary" onclick="addModificacionRow('mp-modificaciones')">+ Agregar modificación</button>
+      <p class="field-hint">Cada modificación suma al <strong>Precio del Pedido</strong>.</p>
       <hr class="mini">
+
+      <strong>Precio del Pedido (suma de modificaciones):</strong>
+      <input type="number" id="mp-precio" step="0.01" readonly>
+      <hr class="mini">
+
       <strong>Descuentos aplicados en total:</strong>
-      <input type="number" id="mp-descuento" step="0.01">
+      <input type="number" id="mp-descuento" step="0.01" min="0">
       <hr class="mini">
-      <strong>Total a pagar:</strong>
+
+      <strong>Total a pagar (calculado automáticamente):</strong>
       <input type="number" id="mp-precio-total" readonly>
       <hr class="mini">
+
       <strong>Estado del pago:</strong>
       <select id="mp-estado-pago">
         <option value="">-- Seleccionar --</option>
@@ -183,18 +207,23 @@
         <option value="No pagado">No pagado</option>
       </select>
       <hr class="mini">
+
       <strong>Modelo del Pedido:</strong>
       <input type="text" id="mp-mod">
       <hr class="mini">
+
       <strong>Notas extras:</strong>
       <input type="text" id="mp-notas">
       <hr class="mini">
+
       <strong>Fotos de referencia (URLs separadas por coma y espacio):</strong>
       <textarea id="mp-imagenes-referencia" rows="3" placeholder="https://ejemplo.com/img1.png, https://ejemplo.com/img2.png"></textarea>
       <hr class="mini">
+
       <strong>Fotos del pedido terminado (URLs separadas por coma y espacio):</strong>
       <textarea id="mp-imagenes-terminado" rows="3" placeholder="https://ejemplo.com/final1.png, https://ejemplo.com/final2.png"></textarea>
       <hr class="mini">
+
       <button class="primary" onclick="updatePedido()">Actualizar Pedido</button>
     </div>
   </section>
@@ -263,7 +292,10 @@
 
   <!-- ================== VISTA PÚBLICA DEL PEDIDO ================== -->
   <section id="pedido" class="tab-section">
-    <button class="back-btn" onclick="switchTab('inicio')">← Volver al inicio</button>
+    <div class="btn-row" style="margin-bottom:18px;">
+      <button class="back-btn" style="margin:0;" onclick="goBack()">← Volver atrás</button>
+      <button class="back-btn" style="margin:0;" onclick="switchTab('inicio', {force:true})">🏠 Ir al inicio</button>
+    </div>
     <div id="pedido-content"></div>
   </section>
 
@@ -300,7 +332,6 @@
     </div>
   </div>
 
-  <!-- Contenedor de notificaciones (toasts) -->
   <div id="toast-container"></div>
 
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
