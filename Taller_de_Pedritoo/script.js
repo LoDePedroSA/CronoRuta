@@ -227,26 +227,89 @@ async function verificarNUT(origen) {
 }
 
 /* ============================================================
-   MODIFICACIONES (catálogo desde Firestore)
+   MODIFICACIONES (catálogo desde Firestore) - ROBUSTO
+   Acepta variantes de nombre de campo para no romperse si
+   los documentos usan "name", "Nombre", "titulo", etc.
 ============================================================ */
 let cachedModificaciones = null;
+let ultimoErrorModificaciones = null;
 
 async function cargarModificaciones(force = false) {
   if (cachedModificaciones && !force) return cachedModificaciones;
+
+  ultimoErrorModificaciones = null;
+
   try {
-    const snap = await db.collection("modificaciones").orderBy("nombre").get();
-    cachedModificaciones = [];
+    // Sin orderBy: si algún documento no tiene el campo "nombre",
+    // orderBy lo excluye o falla. Mejor traer todo y ordenar en cliente.
+    const snap = await db.collection("modificaciones").get();
+
+    const lista = [];
     snap.forEach(doc => {
-      const d = doc.data();
-      cachedModificaciones.push({
+      const d = doc.data() || {};
+
+      // Buscar nombre en varias claves posibles
+      let nombre =
+        d.nombre ?? d.Nombre ?? d.name ?? d.Name ??
+        d.titulo ?? d.Titulo ?? d.title ?? d.Title ??
+        d.descripcion ?? d.Descripcion ?? d.description ??
+        doc.id;
+
+      // Buscar precio en varias claves posibles
+      let precioRaw =
+        d.precio ?? d.Precio ?? d.price ?? d.Price ??
+        d.valor ?? d.Valor ?? d.costo ?? d.Costo ??
+        0;
+
+      // Convertir a número limpiando símbolos ($, comas, puntos de miles)
+      let precio = 0;
+      if (typeof precioRaw === "number") {
+        precio = precioRaw;
+      } else if (typeof precioRaw === "string") {
+        const limpio = precioRaw.replace(/[^\d.,-]/g, "").replace(/\./g, "").replace(",", ".");
+        const n = parseFloat(limpio);
+        if (!isNaN(n)) precio = n;
+      }
+      if (isNaN(precio)) precio = 0;
+
+      lista.push({
         id: doc.id,
-        nombre: d.nombre || doc.id,
-        precio: Number(d.precio) || 0
+        nombre: String(nombre || doc.id).trim(),
+        precio: precio
       });
     });
+
+    // Ordenar alfabéticamente en cliente (case-insensitive)
+    lista.sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }));
+
+    cachedModificaciones = lista;
+
+    console.log("✅ Modificaciones cargadas (" + lista.length + "):");
+    lista.forEach(m => console.log("   - " + m.id + ": \"" + m.nombre + "\" → $" + m.precio));
+
+    if (lista.length === 0) {
+      console.warn(
+        "⚠️ La colección 'modificaciones' está vacía o los documentos no tienen campos reconocibles.\n" +
+        "   Creá al menos un documento en Firestore → modificaciones con:\n" +
+        "   { nombre: \"Pintura extra\", precio: 1500 }"
+      );
+    }
   } catch (e) {
-    console.warn("No se pudieron cargar modificaciones:", e);
+    ultimoErrorModificaciones = e;
+    console.error("❌ Error cargando modificaciones:", e);
+    console.error("   code:", e.code);
+    console.error("   message:", e.message);
+    if (e.code === "permission-denied") {
+      console.error("   → Las reglas de Firestore están bloqueando la lectura de 'modificaciones'.");
+    } else if (e.code === "failed-precondition") {
+      console.error("   → Falta un índice. Revisá la consola de Firebase.");
+    }
     cachedModificaciones = [];
+    showToast(
+      "No se pudieron cargar las modificaciones: " + (e.message || e.code || "error desconocido"),
+      "error",
+      8000
+    );
   }
   return cachedModificaciones;
 }
@@ -254,7 +317,7 @@ async function cargarModificaciones(force = false) {
 function invalidarCacheModificaciones() { cachedModificaciones = null; }
 
 /* ============================================================
-   FILAS DE MODIFICACIONES (reemplaza al viejo sistema de "cosas")
+   FILAS DE MODIFICACIONES
    [✓] [select tipo] [precio readonly] [×]
 ============================================================ */
 async function addModificacionRow(containerId, value, precio, activa) {
@@ -269,16 +332,26 @@ async function addModificacionRow(containerId, value, precio, activa) {
   const check = document.createElement("input");
   check.type = "checkbox";
   check.className = "mod-check";
-  check.title = "Marcar modificación como activa";
+  check.title = "Marcar modificación como activa (para el estado)";
   check.checked = !!activa;
   check.addEventListener("change", () => recalcularTodo(containerId));
 
   const select = document.createElement("select");
   select.className = "mod-select";
+
   const emptyOpt = document.createElement("option");
   emptyOpt.value = "";
   emptyOpt.textContent = "-- Seleccionar modificación --";
   select.appendChild(emptyOpt);
+
+  if (modificaciones.length === 0) {
+    const optErr = document.createElement("option");
+    optErr.value = "";
+    optErr.textContent = "(No hay modificaciones en la base de datos)";
+    optErr.disabled = true;
+    select.appendChild(optErr);
+  }
+
   modificaciones.forEach(m => {
     const opt = document.createElement("option");
     opt.value = m.nombre;
@@ -286,12 +359,13 @@ async function addModificacionRow(containerId, value, precio, activa) {
     opt.dataset.precio = m.precio;
     select.appendChild(opt);
   });
+
   if (value) {
     const exists = Array.from(select.options).some(o => o.value === value);
     if (!exists) {
       const opt = document.createElement("option");
       opt.value = value;
-      opt.textContent = value;
+      opt.textContent = value + " (guardado)";
       opt.dataset.precio = precio || 0;
       select.appendChild(opt);
     }
@@ -345,11 +419,10 @@ function recolectarModificaciones(containerId) {
 }
 
 /* ============================================================
-   RECALCULAR ESTADO + PRECIO + TOTAL (único punto de verdad)
-   Estado:
-     - Sin filas válidas o sin ninguna activa → "Solamente tomado"
-     - Algunas activas pero no todas       → "En proceso"
-     - Todas las filas válidas activas      → "Terminado"
+   RECALCULAR TODO
+   - Estado: según checkboxes (activas / total)
+   - Precio del Pedido: suma de TODAS las filas con select (activas o no)
+   - Total a pagar: Precio - Descuento
 ============================================================ */
 function recalcularTodo(containerId) {
   let prefijo = null;
@@ -368,12 +441,12 @@ function recalcularTodo(containerId) {
     const precioInput = row.querySelector(".mod-precio");
     if (!select || !select.value) return;
     totalValidas++;
-    if (check && check.checked) {
-      activas++;
-      sumaPrecio += Number(precioInput?.value) || 0;
-    }
+    // El precio suma SIEMPRE, sin importar si está marcada
+    sumaPrecio += Number(precioInput?.value) || 0;
+    if (check && check.checked) activas++;
   });
 
+  // Estado
   let estado = "Solamente tomado";
   if (totalValidas > 0 && activas === totalValidas) estado = "Terminado";
   else if (activas > 0) estado = "En proceso";
@@ -381,9 +454,11 @@ function recalcularTodo(containerId) {
   const estadoEl = document.getElementById(prefijo + "-estado");
   if (estadoEl) estadoEl.value = estado;
 
+  // Precio del Pedido = suma de TODAS las modificaciones
   const precioEl = document.getElementById(prefijo + "-precio");
   if (precioEl) precioEl.value = sumaPrecio.toFixed(2);
 
+  // Descuento (solo positivos)
   const descEl = document.getElementById(prefijo + "-descuento");
   let desc = 0;
   if (descEl) {
@@ -391,6 +466,7 @@ function recalcularTodo(containerId) {
     if (desc < 0) { desc = 0; descEl.value = ""; }
   }
 
+  // Total a pagar
   const totalEl = document.getElementById(prefijo + "-precio-total");
   if (totalEl) totalEl.value = (sumaPrecio - desc).toFixed(2);
 }
@@ -597,7 +673,9 @@ async function saveNuevoPedido() {
 
     const nut = reservedNUT || await generateUniqueNUT();
     const mods = recolectarModificaciones("np-modificaciones");
-    const precio = mods.filter(m => m.activa).reduce((s, m) => s + m.precio, 0);
+
+    // Precio = suma de TODAS las modificaciones (activas o no)
+    const precio = mods.reduce((s, m) => s + m.precio, 0);
 
     let descuento = parseFloat(document.getElementById("np-descuento").value) || 0;
     if (descuento < 0) descuento = 0;
@@ -692,21 +770,17 @@ async function loadModPedido(nut, data) {
   await llenarSelectClientes("mp-cliente-select", data.clienteId || "");
   await cargarModificaciones();
 
-  // Modificaciones (reemplaza al viejo sistema de detalles)
   const modContainer = document.getElementById("mp-modificaciones");
   modContainer.innerHTML = "";
 
   let modsGuardadas = Array.isArray(data.modificaciones) ? data.modificaciones : [];
 
-  // Retrocompatibilidad: si el pedido viejo tenía "cosas-pedido" y no "modificaciones",
-  // creamos filas con el nombre como texto y precio 0, preservando el estado activo.
+  // Retrocompatibilidad con pedidos viejos ("cosas-pedido")
   if (modsGuardadas.length === 0 && data["cosas-pedido"]) {
     const cosas = String(data["cosas-pedido"]).split("</>").map(s => s.trim()).filter(s => s);
     const completadas = Array.isArray(data["cosas-completadas"]) ? data["cosas-completadas"] : [];
     modsGuardadas = cosas.map((c, i) => ({
-      nombre: c,
-      precio: 0,
-      activa: !!completadas[i]
+      nombre: c, precio: 0, activa: !!completadas[i]
     }));
   }
 
@@ -735,7 +809,9 @@ async function updatePedido() {
     if (!clienteObj) { showToast("El cliente seleccionado no existe.", "error"); return; }
 
     const mods = recolectarModificaciones("mp-modificaciones");
-    const precio = mods.filter(m => m.activa).reduce((s, m) => s + m.precio, 0);
+
+    // Precio = suma de TODAS las modificaciones (activas o no)
+    const precio = mods.reduce((s, m) => s + m.precio, 0);
 
     let descuento = parseFloat(document.getElementById("mp-descuento").value) || 0;
     if (descuento < 0) descuento = 0;
@@ -748,7 +824,6 @@ async function updatePedido() {
       telefono: clienteObj.telefono || "",
       personal: "Pedritoo",
       modificaciones: mods,
-      // Limpiamos campos del sistema viejo para no confundir
       "cosas-pedido": firebase.firestore.FieldValue.delete(),
       "cosas-completadas": firebase.firestore.FieldValue.delete(),
       estado,
@@ -1170,10 +1245,8 @@ function renderPedido(data) {
   if (estadoPago === "Pagado") estadoPagoColor = "green";
   else if (estadoPago === "No pagado") estadoPagoColor = "red";
 
-  // Modificaciones (sistema nuevo)
   let mods = Array.isArray(data.modificaciones) ? data.modificaciones : [];
 
-  // Retrocompatibilidad con pedidos viejos ("cosas-pedido" + "cosas-completadas")
   if (mods.length === 0 && data["cosas-pedido"]) {
     const cosas = String(data["cosas-pedido"]).split("</>").map(s => s.trim()).filter(s => s);
     const completadas = Array.isArray(data["cosas-completadas"]) ? data["cosas-completadas"] : [];
@@ -1271,7 +1344,6 @@ function init() {
 
   updateUIBasedOnRole();
 
-  // Precargar catálogos
   cargarModificaciones().catch(e => console.warn("modificaciones:", e));
 
   currentTab = "inicio";

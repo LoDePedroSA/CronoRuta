@@ -93,14 +93,14 @@
       <strong>Modificaciones del pedido:</strong>
       <div id="np-modificaciones"></div>
       <button class="primary" onclick="addModificacionRow('np-modificaciones')">+ Agregar modificación</button>
-      <p class="field-hint">Marcá el casillero de las modificaciones activas. El estado del pedido y el precio se calculan automáticamente.</p>
+      <p class="field-hint">Marcá el casillero de las modificaciones activas para calcular el estado. El <strong>Precio del Pedido</strong> suma todas las modificaciones agregadas (marcadas o no).</p>
       <hr class="mini">
 
       <strong>Estado del pedido (automático):</strong>
       <input type="text" id="np-estado" readonly value="Solamente tomado">
       <hr class="mini">
 
-      <strong>Precio del Pedido (suma de modificaciones activas):</strong>
+      <strong>Precio del Pedido (suma de TODAS las modificaciones):</strong>
       <input type="number" id="np-precio" step="0.01" readonly>
       <hr class="mini">
 
@@ -169,14 +169,14 @@
       <strong>Modificaciones del pedido:</strong>
       <div id="mp-modificaciones"></div>
       <button class="primary" onclick="addModificacionRow('mp-modificaciones')">+ Agregar modificación</button>
-      <p class="field-hint">Marcá el casillero de las modificaciones activas. El estado del pedido y el precio se calculan automáticamente.</p>
+      <p class="field-hint">Marcá el casillero de las modificaciones activas para calcular el estado. El <strong>Precio del Pedido</strong> suma todas las modificaciones agregadas (marcadas o no).</p>
       <hr class="mini">
 
       <strong>Estado del pedido (automático):</strong>
       <input type="text" id="mp-estado" readonly value="Solamente tomado">
       <hr class="mini">
 
-      <strong>Precio del Pedido (suma de modificaciones activas):</strong>
+      <strong>Precio del Pedido (suma de TODAS las modificaciones):</strong>
       <input type="number" id="mp-precio" step="0.01" readonly>
       <hr class="mini">
 
