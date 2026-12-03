@@ -1,4 +1,4 @@
-* { box-sizing: border-box; }
+﻿* { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 
 body {
@@ -511,51 +511,6 @@ hr.mini {
 }
 
 /* ============================================================
-   FILAS DINÁMICAS (con checkbox)
-============================================================ */
-.cosa-row {
-  display: flex;
-  gap: 6px;
-  margin: 6px 0;
-  align-items: center;
-}
-
-.cosa-row input[type="text"] { flex: 1; margin: 0; }
-
-.cosa-row input[type="checkbox"] {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  cursor: pointer;
-  accent-color: #007bff;
-  flex-shrink: 0;
-}
-
-.cosa-row input[type="checkbox"]:checked + input[type="text"] {
-  text-decoration: line-through;
-  color: #888;
-}
-
-.cosa-row button {
-  background: linear-gradient(135deg, #dc3545, #a71d2a);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 0 16px;
-  height: 38px;
-  cursor: pointer;
-  font-size: 18px;
-  line-height: 1;
-  transition: transform 0.15s, box-shadow 0.15s;
-  flex-shrink: 0;
-}
-
-.cosa-row button:hover {
-  transform: scale(1.08);
-  box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4);
-}
-
-/* ============================================================
    FILAS DE MODIFICACIONES
 ============================================================ */
 .mod-row {
@@ -567,8 +522,8 @@ hr.mini {
 }
 
 .mod-row input[type="checkbox"] {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   margin: 0;
   cursor: pointer;
   accent-color: #007bff;
@@ -576,13 +531,21 @@ hr.mini {
 }
 
 .mod-row select {
-  flex: 2 1 200px;
+  flex: 3 1 220px;
   margin: 0;
 }
 
 .mod-row input[type="number"] {
   flex: 1 1 120px;
   margin: 0;
+  background: #f5f7fa;
+  color: #333;
+  cursor: not-allowed;
+}
+
+.mod-row input[type="number"]:focus {
+  box-shadow: none;
+  border-color: #dde3ea;
   background: #f5f7fa;
 }
 
@@ -592,7 +555,7 @@ hr.mini {
   border: none;
   border-radius: 8px;
   padding: 0 16px;
-  height: 38px;
+  height: 40px;
   cursor: pointer;
   font-size: 18px;
   line-height: 1;
@@ -606,7 +569,7 @@ hr.mini {
 }
 
 /* ============================================================
-   LISTA DE DETALLES
+   LISTA DE DETALLES (vista pública)
 ============================================================ */
 ul.lista-detalles { padding-left: 22px; }
 ul.lista-detalles li { margin: 6px 0; }

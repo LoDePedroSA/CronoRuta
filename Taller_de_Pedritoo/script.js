@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    CONFIGURACIÓN FIREBASE
 ============================================================ */
 const firebaseConfig = {
@@ -245,7 +245,7 @@ async function cargarModificaciones(force = false) {
       });
     });
   } catch (e) {
-    console.warn("No se pudieron cargar modificaciones, usando fallback local:", e);
+    console.warn("No se pudieron cargar modificaciones:", e);
     cachedModificaciones = [];
   }
   return cachedModificaciones;
@@ -254,94 +254,10 @@ async function cargarModificaciones(force = false) {
 function invalidarCacheModificaciones() { cachedModificaciones = null; }
 
 /* ============================================================
-   HELPERS DE CAMPOS DINÁMICOS ("cosas-pedido") CON CHECKBOX
+   FILAS DE MODIFICACIONES (reemplaza al viejo sistema de "cosas")
+   [✓] [select tipo] [precio readonly] [×]
 ============================================================ */
-function addCosaInput(containerId, className, value, completada) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
-
-  const row = document.createElement("div");
-  row.className = "cosa-row";
-
-  const check = document.createElement("input");
-  check.type = "checkbox";
-  check.className = className + "-check";
-  check.checked = !!completada;
-  check.title = "Marcar como completado";
-  check.addEventListener("change", () => {
-    // Recalcular estado automáticamente al cambiar un checkbox
-    recalcularEstado(containerId);
-  });
-
-  const input = document.createElement("input");
-  input.type = "text";
-  input.className = className;
-  input.value = value || "";
-  input.placeholder = "Detalle del pedido";
-  input.addEventListener("input", () => recalcularEstado(containerId));
-
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.textContent = "×";
-  btn.title = "Eliminar detalle";
-  btn.onclick = () => { row.remove(); recalcularEstado(containerId); };
-
-  row.appendChild(check);
-  row.appendChild(input);
-  row.appendChild(btn);
-  container.appendChild(row);
-
-  recalcularEstado(containerId);
-}
-
-function recolectarCosas(containerId, className) {
-  const rows = document.querySelectorAll("#" + containerId + " .cosa-row");
-  const cosas = [], completadas = [];
-  rows.forEach(row => {
-    const input = row.querySelector("." + className);
-    const check = row.querySelector("." + className + "-check");
-    if (!input) return;
-    const val = input.value.trim();
-    if (val) {
-      cosas.push(val);
-      completadas.push(!!(check && check.checked));
-    }
-  });
-  return { cosas: cosas.join("</>"), completadas };
-}
-
-/* ============================================================
-   RECALCULAR ESTADO SEGÚN CHECKBOXES
-============================================================ */
-function recalcularEstado(containerId) {
-  // Determinar prefijo (np o mp) y el input de estado
-  let estadoInputId = null;
-  if (containerId === "np-cosas") estadoInputId = "np-estado";
-  else if (containerId === "mp-cosas") estadoInputId = "mp-estado";
-  if (!estadoInputId) return;
-
-  const rows = document.querySelectorAll("#" + containerId + " .cosa-row");
-  let total = 0, marcados = 0;
-  rows.forEach(row => {
-    const input = row.querySelector("input[type='text']");
-    if (!input || !input.value.trim()) return;
-    total++;
-    const check = row.querySelector("input[type='checkbox']");
-    if (check && check.checked) marcados++;
-  });
-
-  let estado = "Solamente tomado";
-  if (total > 0 && marcados === total) estado = "Terminado";
-  else if (marcados > 0) estado = "En proceso";
-
-  const el = document.getElementById(estadoInputId);
-  if (el) el.value = estado;
-}
-
-/* ============================================================
-   FILAS DE MODIFICACIONES (checkbox + select + precio readonly)
-============================================================ */
-async function addModificacionRow(containerId, value, precio) {
+async function addModificacionRow(containerId, value, precio, activa) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
@@ -353,7 +269,9 @@ async function addModificacionRow(containerId, value, precio) {
   const check = document.createElement("input");
   check.type = "checkbox";
   check.className = "mod-check";
-  check.title = "Incluir esta modificación";
+  check.title = "Marcar modificación como activa";
+  check.checked = !!activa;
+  check.addEventListener("change", () => recalcularTodo(containerId));
 
   const select = document.createElement("select");
   select.className = "mod-select";
@@ -384,23 +302,21 @@ async function addModificacionRow(containerId, value, precio) {
   precioInput.type = "number";
   precioInput.className = "mod-precio";
   precioInput.readOnly = true;
-  precioInput.value = precio != null ? precio : "";
+  precioInput.value = (precio != null && !isNaN(precio)) ? precio : "";
   precioInput.placeholder = "Precio";
 
   const btn = document.createElement("button");
   btn.type = "button";
   btn.textContent = "×";
   btn.title = "Eliminar modificación";
-  btn.onclick = () => { row.remove(); recalcularPrecio(containerId); };
+  btn.onclick = () => { row.remove(); recalcularTodo(containerId); };
 
   select.addEventListener("change", () => {
     const opt = select.options[select.selectedIndex];
     const p = opt && opt.dataset.precio ? Number(opt.dataset.precio) : 0;
     precioInput.value = isNaN(p) ? "" : p;
-    recalcularPrecio(containerId);
+    recalcularTodo(containerId);
   });
-
-  check.addEventListener("change", () => recalcularPrecio(containerId));
 
   row.appendChild(check);
   row.appendChild(select);
@@ -408,7 +324,7 @@ async function addModificacionRow(containerId, value, precio) {
   row.appendChild(btn);
   container.appendChild(row);
 
-  recalcularPrecio(containerId);
+  recalcularTodo(containerId);
 }
 
 function recolectarModificaciones(containerId) {
@@ -428,39 +344,55 @@ function recolectarModificaciones(containerId) {
   return mods;
 }
 
-function recalcularPrecio(containerId) {
-  let precioInputId = null;
-  let totalInputId = null;
-  let descuentoInputId = null;
-
-  if (containerId === "np-modificaciones") {
-    precioInputId = "np-precio";
-    totalInputId = "np-precio-total";
-    descuentoInputId = "np-descuento";
-  } else if (containerId === "mp-modificaciones") {
-    precioInputId = "mp-precio";
-    totalInputId = "mp-precio-total";
-    descuentoInputId = "mp-descuento";
-  } else return;
+/* ============================================================
+   RECALCULAR ESTADO + PRECIO + TOTAL (único punto de verdad)
+   Estado:
+     - Sin filas válidas o sin ninguna activa → "Solamente tomado"
+     - Algunas activas pero no todas       → "En proceso"
+     - Todas las filas válidas activas      → "Terminado"
+============================================================ */
+function recalcularTodo(containerId) {
+  let prefijo = null;
+  if (containerId === "np-modificaciones") prefijo = "np";
+  else if (containerId === "mp-modificaciones") prefijo = "mp";
+  if (!prefijo) return;
 
   const rows = document.querySelectorAll("#" + containerId + " .mod-row");
-  let suma = 0;
+  let totalValidas = 0;
+  let activas = 0;
+  let sumaPrecio = 0;
+
   rows.forEach(row => {
+    const select = row.querySelector(".mod-select");
     const check = row.querySelector(".mod-check");
     const precioInput = row.querySelector(".mod-precio");
-    if (check && check.checked && precioInput) {
-      suma += Number(precioInput.value) || 0;
+    if (!select || !select.value) return;
+    totalValidas++;
+    if (check && check.checked) {
+      activas++;
+      sumaPrecio += Number(precioInput?.value) || 0;
     }
   });
 
-  const precioEl = document.getElementById(precioInputId);
-  if (precioEl) precioEl.value = suma.toFixed(2);
+  let estado = "Solamente tomado";
+  if (totalValidas > 0 && activas === totalValidas) estado = "Terminado";
+  else if (activas > 0) estado = "En proceso";
 
-  // total = precio - descuento
-  const descEl = document.getElementById(descuentoInputId);
-  const desc = descEl ? (Number(descEl.value) || 0) : 0;
-  const totalEl = document.getElementById(totalInputId);
-  if (totalEl) totalEl.value = (suma - desc).toFixed(2);
+  const estadoEl = document.getElementById(prefijo + "-estado");
+  if (estadoEl) estadoEl.value = estado;
+
+  const precioEl = document.getElementById(prefijo + "-precio");
+  if (precioEl) precioEl.value = sumaPrecio.toFixed(2);
+
+  const descEl = document.getElementById(prefijo + "-descuento");
+  let desc = 0;
+  if (descEl) {
+    desc = Number(descEl.value) || 0;
+    if (desc < 0) { desc = 0; descEl.value = ""; }
+  }
+
+  const totalEl = document.getElementById(prefijo + "-precio-total");
+  if (totalEl) totalEl.value = (sumaPrecio - desc).toFixed(2);
 }
 
 /* ============================================================
@@ -611,13 +543,11 @@ async function guardarNuevoCliente() {
    NUEVO PEDIDO
 ============================================================ */
 document.getElementById("np-descuento").addEventListener("input", function () {
-  if (this.value === "") return;
+  if (this.value === "") { recalcularTodo("np-modificaciones"); return; }
   let v = Number(this.value);
   if (isNaN(v) || v < 0) { this.value = ""; }
-  recalcularPrecio("np-modificaciones");
+  recalcularTodo("np-modificaciones");
 });
-
-function calcNPTotal() { /* legacy — ya no se usa, se recalcula en recalcularPrecio */ }
 
 let reservedNUT = null;
 
@@ -666,7 +596,6 @@ async function saveNuevoPedido() {
     if (!clienteObj) { showToast("El cliente seleccionado no existe.", "error"); return; }
 
     const nut = reservedNUT || await generateUniqueNUT();
-    const { cosas, completadas } = recolectarCosas("np-cosas", "np-cosa");
     const mods = recolectarModificaciones("np-modificaciones");
     const precio = mods.filter(m => m.activa).reduce((s, m) => s + m.precio, 0);
 
@@ -681,8 +610,6 @@ async function saveNuevoPedido() {
       cliente: clienteObj.nombre,
       telefono: clienteObj.telefono || "",
       personal: "Pedritoo",
-      "cosas-pedido": cosas,
-      "cosas-completadas": completadas,
       modificaciones: mods,
       estado,
       precio,
@@ -716,7 +643,6 @@ async function saveNuevoPedido() {
     }
 
     reservedNUT = null;
-    document.getElementById("np-cosas").innerHTML = "";
     document.getElementById("np-modificaciones").innerHTML = "";
     document.getElementById("np-notas").value = "";
     document.getElementById("np-mod").value = "";
@@ -729,7 +655,6 @@ async function saveNuevoPedido() {
     document.getElementById("np-cliente-select").value = "";
     document.getElementById("np-estado").value = "Solamente tomado";
 
-    addCosaInput("np-cosas", "np-cosa");
     invalidarCacheClientes();
     prepararNuevoPedido();
 
@@ -743,10 +668,10 @@ async function saveNuevoPedido() {
    MODIFICAR PEDIDO
 ============================================================ */
 document.getElementById("mp-descuento").addEventListener("input", function () {
-  if (this.value === "") return;
+  if (this.value === "") { recalcularTodo("mp-modificaciones"); return; }
   let v = Number(this.value);
   if (isNaN(v) || v < 0) { this.value = ""; }
-  recalcularPrecio("mp-modificaciones");
+  recalcularTodo("mp-modificaciones");
 });
 
 async function loadModPedido(nut, data) {
@@ -765,37 +690,35 @@ async function loadModPedido(nut, data) {
   document.getElementById("mp-descuento").value = desc || "";
 
   await llenarSelectClientes("mp-cliente-select", data.clienteId || "");
+  await cargarModificaciones();
 
-  // Detalles con checkboxes
-  const container = document.getElementById("mp-cosas");
-  container.innerHTML = "";
-  const cosas = (data["cosas-pedido"] || "").split("</>").map(s => s.trim()).filter(s => s);
-  const completadas = Array.isArray(data["cosas-completadas"]) ? data["cosas-completadas"] : [];
-  if (cosas.length === 0) cosas.push("");
-  cosas.forEach((c, i) => addCosaInput("mp-cosas", "mp-cosa", c, completadas[i] || false));
-
-  // Modificaciones
+  // Modificaciones (reemplaza al viejo sistema de detalles)
   const modContainer = document.getElementById("mp-modificaciones");
   modContainer.innerHTML = "";
-  await cargarModificaciones();
+
   let modsGuardadas = Array.isArray(data.modificaciones) ? data.modificaciones : [];
+
+  // Retrocompatibilidad: si el pedido viejo tenía "cosas-pedido" y no "modificaciones",
+  // creamos filas con el nombre como texto y precio 0, preservando el estado activo.
+  if (modsGuardadas.length === 0 && data["cosas-pedido"]) {
+    const cosas = String(data["cosas-pedido"]).split("</>").map(s => s.trim()).filter(s => s);
+    const completadas = Array.isArray(data["cosas-completadas"]) ? data["cosas-completadas"] : [];
+    modsGuardadas = cosas.map((c, i) => ({
+      nombre: c,
+      precio: 0,
+      activa: !!completadas[i]
+    }));
+  }
+
   if (modsGuardadas.length === 0) {
     modsGuardadas = [{ nombre: "", precio: 0, activa: false }];
   }
+
   for (const m of modsGuardadas) {
-    await addModificacionRow("mp-modificaciones", m.nombre || "", m.precio || 0);
-    const lastRow = modContainer.lastElementChild;
-    if (lastRow && m.activa) {
-      const chk = lastRow.querySelector(".mod-check");
-      if (chk) chk.checked = true;
-    }
+    await addModificacionRow("mp-modificaciones", m.nombre || "", m.precio || 0, !!m.activa);
   }
-  recalcularPrecio("mp-modificaciones");
 
-  // Recalcular estado según checkboxes
-  recalcularEstado("mp-cosas");
-
-  // Iniciar auto-refresh
+  recalcularTodo("mp-modificaciones");
   iniciarAutoRefresh(nut);
 }
 
@@ -811,7 +734,6 @@ async function updatePedido() {
     const clienteObj = clientes.find(c => c.id === clienteId);
     if (!clienteObj) { showToast("El cliente seleccionado no existe.", "error"); return; }
 
-    const { cosas, completadas } = recolectarCosas("mp-cosas", "mp-cosa");
     const mods = recolectarModificaciones("mp-modificaciones");
     const precio = mods.filter(m => m.activa).reduce((s, m) => s + m.precio, 0);
 
@@ -825,9 +747,10 @@ async function updatePedido() {
       cliente: clienteObj.nombre,
       telefono: clienteObj.telefono || "",
       personal: "Pedritoo",
-      "cosas-pedido": cosas,
-      "cosas-completadas": completadas,
       modificaciones: mods,
+      // Limpiamos campos del sistema viejo para no confundir
+      "cosas-pedido": firebase.firestore.FieldValue.delete(),
+      "cosas-completadas": firebase.firestore.FieldValue.delete(),
       estado,
       precio,
       "descuento-total": descuento,
@@ -864,7 +787,6 @@ function iniciarAutoRefresh(nut) {
   detenerAutoRefresh();
   autoRefreshNUT = nut;
   autoRefreshInterval = setInterval(async () => {
-    // Solo refrescar si seguimos en la pestaña de mod-pedido y el mismo NUT
     if (currentTab !== "mod-pedido-pag") return;
     const nutActual = document.getElementById("mp-nut").value;
     if (!nutActual || nutActual !== autoRefreshNUT) return;
@@ -874,15 +796,10 @@ function iniciarAutoRefresh(nut) {
       if (!doc.exists) return;
       const data = doc.data();
 
-      // Refrescar SOLO si el usuario no está editando activamente campos sensibles.
-      // Refrescamos los campos que no afectan la edición en curso:
-      // - estado-pago, mod, notas, imagenes, y estado calculado.
-      // No sobrescribimos: cliente-select, cosas, modificaciones, descuento.
-      // Si el usuario está escribiendo en notas/mod, mejor no pisar.
-      const notasEl = document.getElementById("mp-notas");
-      const modEl = document.getElementById("mp-mod");
       const activeEl = document.activeElement;
 
+      const notasEl = document.getElementById("mp-notas");
+      const modEl = document.getElementById("mp-mod");
       if (activeEl !== notasEl) notasEl.value = data.notas || "";
       if (activeEl !== modEl) modEl.value = data.mod || "";
       document.getElementById("mp-imagenes-referencia").value = data["imagenes-referencia"] || "";
@@ -1253,20 +1170,22 @@ function renderPedido(data) {
   if (estadoPago === "Pagado") estadoPagoColor = "green";
   else if (estadoPago === "No pagado") estadoPagoColor = "red";
 
-  const cosas = (data["cosas-pedido"] || "").split("</>").map(s => s.trim()).filter(s => s);
-  const completadas = Array.isArray(data["cosas-completadas"]) ? data["cosas-completadas"] : [];
-  const cosasHtml = cosas.length
-    ? cosas.map((c, i) => {
-        const hecho = completadas[i];
-        return "<li>" + (hecho ? "✅ " : "☐ ") + (i + 1) + "- " + escapeHtml(c) +
-               (hecho ? " <em>(completado)</em>" : "") + "</li>";
-      }).join("")
-    : "<li>-</li>";
+  // Modificaciones (sistema nuevo)
+  let mods = Array.isArray(data.modificaciones) ? data.modificaciones : [];
 
-  // Modificaciones activas
-  const mods = Array.isArray(data.modificaciones) ? data.modificaciones.filter(m => m.activa) : [];
+  // Retrocompatibilidad con pedidos viejos ("cosas-pedido" + "cosas-completadas")
+  if (mods.length === 0 && data["cosas-pedido"]) {
+    const cosas = String(data["cosas-pedido"]).split("</>").map(s => s.trim()).filter(s => s);
+    const completadas = Array.isArray(data["cosas-completadas"]) ? data["cosas-completadas"] : [];
+    mods = cosas.map((c, i) => ({ nombre: c, precio: 0, activa: !!completadas[i] }));
+  }
+
   const modsHtml = mods.length
-    ? mods.map(m => "<li>" + escapeHtml(m.nombre) + " — $" + formatMoney(m.precio) + "</li>").join("")
+    ? mods.map(m => {
+        const marca = m.activa ? "✅ " : "☐ ";
+        return "<li>" + marca + escapeHtml(m.nombre) +
+               (m.precio ? " — $" + formatMoney(m.precio) : "") + "</li>";
+      }).join("")
     : "<li>-</li>";
 
   const imagenesHtml = parseImageUrls(data.imagenes, '<strong style="color: red;">No se han adjuntado imágenes...</strong>');
@@ -1282,8 +1201,7 @@ function renderPedido(data) {
       '<strong>Cliente:</strong><div class="readonly-field">' + escapeHtml(cliente || "-") + '</div><hr class="mini">' +
       '<strong>Número de Teléfono:</strong><div class="readonly-field">' + escapeHtml(telefono || "-") + '</div><hr class="mini">' +
       '<strong>Personal que está atendiendo tu pedido:</strong><div class="readonly-field">' + escapeHtml(data.personal || "-") + '</div><hr class="mini">' +
-      '<strong>Detalles del pedido:</strong><div class="readonly-field readonly-field-block"><ul class="lista-detalles">' + cosasHtml + '</ul></div><hr class="mini">' +
-      '<strong>Modificaciones aplicadas:</strong><div class="readonly-field readonly-field-block"><ul class="lista-detalles">' + modsHtml + '</ul></div><hr class="mini">' +
+      '<strong>Modificaciones del pedido:</strong><div class="readonly-field readonly-field-block"><ul class="lista-detalles">' + modsHtml + '</ul></div><hr class="mini">' +
       '<strong>Estado del pedido:</strong><div class="readonly-field" style="color:' + estadoColor + ';font-weight:700;">' + escapeHtml(estado || "-") + '</div><hr class="mini">' +
       '<strong>Fecha y Hora cuando se registró el pedido:</strong><div class="readonly-field">' + formatDate(data.registro) + '</div><hr class="mini">' +
       '<strong>Precio del Pedido:</strong><div class="readonly-field">$' + formatMoney(data.precio) + '</div><hr class="mini">' +
@@ -1353,10 +1271,7 @@ function init() {
 
   updateUIBasedOnRole();
 
-  addCosaInput("np-cosas", "np-cosa");
-  addCosaInput("mp-cosas", "mp-cosa");
-
-  // Precargar modificaciones desde Firestore
+  // Precargar catálogos
   cargarModificaciones().catch(e => console.warn("modificaciones:", e));
 
   currentTab = "inicio";

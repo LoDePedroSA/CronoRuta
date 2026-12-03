@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -90,23 +90,17 @@
       <input type="text" id="np-personal" value="Pedritoo" readonly>
       <hr class="mini">
 
-      <strong>Detalles del pedido:</strong>
-      <div id="np-cosas"></div>
-      <button class="primary" onclick="addCosaInput('np-cosas','np-cosa')">+ Agregar detalle</button>
-      <p class="field-hint">El estado del pedido se calcula automáticamente según los detalles marcados.</p>
+      <strong>Modificaciones del pedido:</strong>
+      <div id="np-modificaciones"></div>
+      <button class="primary" onclick="addModificacionRow('np-modificaciones')">+ Agregar modificación</button>
+      <p class="field-hint">Marcá el casillero de las modificaciones activas. El estado del pedido y el precio se calculan automáticamente.</p>
       <hr class="mini">
 
       <strong>Estado del pedido (automático):</strong>
       <input type="text" id="np-estado" readonly value="Solamente tomado">
       <hr class="mini">
 
-      <strong>Modificaciones y precios:</strong>
-      <div id="np-modificaciones"></div>
-      <button class="primary" onclick="addModificacionRow('np-modificaciones')">+ Agregar modificación</button>
-      <p class="field-hint">Cada modificación suma al <strong>Precio del Pedido</strong>.</p>
-      <hr class="mini">
-
-      <strong>Precio del Pedido (suma de modificaciones):</strong>
+      <strong>Precio del Pedido (suma de modificaciones activas):</strong>
       <input type="number" id="np-precio" step="0.01" readonly>
       <hr class="mini">
 
@@ -172,23 +166,17 @@
       <input type="text" id="mp-personal" value="Pedritoo" readonly>
       <hr class="mini">
 
-      <strong>Detalles del pedido:</strong>
-      <div id="mp-cosas"></div>
-      <button class="primary" onclick="addCosaInput('mp-cosas','mp-cosa')">+ Agregar detalle</button>
-      <p class="field-hint">El estado del pedido se calcula automáticamente según los detalles marcados.</p>
+      <strong>Modificaciones del pedido:</strong>
+      <div id="mp-modificaciones"></div>
+      <button class="primary" onclick="addModificacionRow('mp-modificaciones')">+ Agregar modificación</button>
+      <p class="field-hint">Marcá el casillero de las modificaciones activas. El estado del pedido y el precio se calculan automáticamente.</p>
       <hr class="mini">
 
       <strong>Estado del pedido (automático):</strong>
       <input type="text" id="mp-estado" readonly value="Solamente tomado">
       <hr class="mini">
 
-      <strong>Modificaciones y precios:</strong>
-      <div id="mp-modificaciones"></div>
-      <button class="primary" onclick="addModificacionRow('mp-modificaciones')">+ Agregar modificación</button>
-      <p class="field-hint">Cada modificación suma al <strong>Precio del Pedido</strong>.</p>
-      <hr class="mini">
-
-      <strong>Precio del Pedido (suma de modificaciones):</strong>
+      <strong>Precio del Pedido (suma de modificaciones activas):</strong>
       <input type="number" id="mp-precio" step="0.01" readonly>
       <hr class="mini">
 
