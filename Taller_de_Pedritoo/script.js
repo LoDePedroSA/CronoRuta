@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    CONFIGURACIÓN FIREBASE
 ============================================================ */
 const firebaseConfig = {
@@ -14,22 +14,13 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
 /* ============================================================
-   TOASTS (notificaciones)
+   TOASTS
 ============================================================ */
 function showToast(message, type = "info", duration = 5000) {
   const container = document.getElementById("toast-container");
-  if (!container) {
-    console.log("[Toast]", type, message);
-    return;
-  }
+  if (!container) { console.log("[Toast]", type, message); return; }
 
-  const icons = {
-    success: "✅",
-    error: "❌",
-    info: "ℹ️",
-    warning: "⚠️"
-  };
-
+  const icons = { success: "✅", error: "❌", info: "ℹ️", warning: "⚠️" };
   const toast = document.createElement("div");
   toast.className = "toast " + type;
 
@@ -54,9 +45,7 @@ function showToast(message, type = "info", duration = 5000) {
 /* ============================================================
    SISTEMA DE ROLES
 ============================================================ */
-function isAdmin() {
-  return localStorage.getItem("admin") === "true";
-}
+function isAdmin() { return localStorage.getItem("admin") === "true"; }
 
 function updateUIBasedOnRole() {
   const admin = isAdmin();
@@ -78,11 +67,10 @@ function updateUIBasedOnRole() {
 /* ============================================================
    NAVEGACIÓN CON PILA + MEMORIA DE SCROLL
 ============================================================ */
-const navStack = []; // [{tab, scrollY}]
+const navStack = [];
 let currentTab = null;
 let isNavigating = false;
-
-const scrollMemory = {}; // tabId -> scrollY
+const scrollMemory = {};
 
 function switchTab(tabId, options = {}) {
   if (isNavigating) return;
@@ -93,36 +81,27 @@ function switchTab(tabId, options = {}) {
 
   isNavigating = true;
 
-  // Guardar scroll de la pestaña actual
-  if (currentTab) {
-    scrollMemory[currentTab] = window.scrollY;
-  }
+  if (currentTab) scrollMemory[currentTab] = window.scrollY;
 
-  // Actualizar pila
   if (options.push !== false && currentTab && currentTab !== tabId) {
     navStack.push({ tab: currentTab, scrollY: scrollMemory[currentTab] || 0 });
   }
 
-  // Cambiar de pestaña
   document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
   const sec = document.getElementById(tabId);
   if (sec) sec.classList.add("active");
 
   currentTab = tabId;
 
-  // Restaurar scroll
   const targetY = (options.restoreScroll !== false && scrollMemory[tabId] != null)
-    ? scrollMemory[tabId]
-    : 0;
+    ? scrollMemory[tabId] : 0;
 
   setTimeout(() => {
     window.scrollTo({ top: targetY, behavior: options.smoothScroll ? "smooth" : "auto" });
     isNavigating = false;
   }, 30);
 
-  if (tabId === "nuevo-pedido-pag") {
-    prepararNuevoPedido();
-  }
+  if (tabId === "nuevo-pedido-pag") prepararNuevoPedido();
 }
 
 function goBack() {
@@ -135,25 +114,15 @@ function goBack() {
   return true;
 }
 
-// Escape → volver atrás
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     const loginMenu = document.getElementById("login-menu");
     const logoutMenu = document.getElementById("logout-menu");
     const modalCliente = document.getElementById("modal-cliente");
 
-    if (modalCliente && modalCliente.style.display === "block") {
-      cerrarModalCliente();
-      return;
-    }
-    if (loginMenu.classList.contains("open")) {
-      loginMenu.classList.remove("open");
-      return;
-    }
-    if (logoutMenu.classList.contains("open")) {
-      logoutMenu.classList.remove("open");
-      return;
-    }
+    if (modalCliente && modalCliente.style.display === "block") { cerrarModalCliente(); return; }
+    if (loginMenu.classList.contains("open")) { loginMenu.classList.remove("open"); return; }
+    if (logoutMenu.classList.contains("open")) { logoutMenu.classList.remove("open"); return; }
 
     goBack();
   }
@@ -178,7 +147,6 @@ document.getElementById("login-input").addEventListener("input", function () {
   let v = this.value.replace(/\D/g, "").slice(0, 6);
   this.value = v;
   document.getElementById("login-error").textContent = "";
-
   if (v.length === 6) verifyLogin(v);
 });
 
@@ -211,7 +179,7 @@ function logout() {
 }
 
 /* ============================================================
-   INPUTS DE NUT (solo A-Z y 0-9, en MAYÚSCULAS)
+   INPUTS DE NUT
 ============================================================ */
 ["nut-mod", "nut-eliminar", "nut-estado"].forEach(id => {
   const el = document.getElementById(id);
@@ -226,26 +194,17 @@ function logout() {
 ============================================================ */
 async function verificarNUT(origen) {
   let inputId;
-
   if (origen === "mod") inputId = "nut-mod";
   else if (origen === "eliminar") inputId = "nut-eliminar";
   else if (origen === "estado") inputId = "nut-estado";
   else return;
 
   const nut = document.getElementById(inputId).value.trim();
-
-  if (!nut) {
-    showToast("Por favor, introducí un NUT.", "warning");
-    return;
-  }
+  if (!nut) { showToast("Por favor, introducí un NUT.", "warning"); return; }
 
   try {
     const doc = await db.collection("ticket").doc(nut).get();
-
-    if (!doc.exists) {
-      showToast("NUT no encontrado.", "error");
-      return;
-    }
+    if (!doc.exists) { showToast("NUT no encontrado.", "error"); return; }
 
     if (origen === "estado") {
       window.location.href =
@@ -268,6 +227,33 @@ async function verificarNUT(origen) {
 }
 
 /* ============================================================
+   MODIFICACIONES (catálogo desde Firestore)
+============================================================ */
+let cachedModificaciones = null;
+
+async function cargarModificaciones(force = false) {
+  if (cachedModificaciones && !force) return cachedModificaciones;
+  try {
+    const snap = await db.collection("modificaciones").orderBy("nombre").get();
+    cachedModificaciones = [];
+    snap.forEach(doc => {
+      const d = doc.data();
+      cachedModificaciones.push({
+        id: doc.id,
+        nombre: d.nombre || doc.id,
+        precio: Number(d.precio) || 0
+      });
+    });
+  } catch (e) {
+    console.warn("No se pudieron cargar modificaciones, usando fallback local:", e);
+    cachedModificaciones = [];
+  }
+  return cachedModificaciones;
+}
+
+function invalidarCacheModificaciones() { cachedModificaciones = null; }
+
+/* ============================================================
    HELPERS DE CAMPOS DINÁMICOS ("cosas-pedido") CON CHECKBOX
 ============================================================ */
 function addCosaInput(containerId, className, value, completada) {
@@ -282,29 +268,35 @@ function addCosaInput(containerId, className, value, completada) {
   check.className = className + "-check";
   check.checked = !!completada;
   check.title = "Marcar como completado";
+  check.addEventListener("change", () => {
+    // Recalcular estado automáticamente al cambiar un checkbox
+    recalcularEstado(containerId);
+  });
 
   const input = document.createElement("input");
   input.type = "text";
   input.className = className;
   input.value = value || "";
   input.placeholder = "Detalle del pedido";
+  input.addEventListener("input", () => recalcularEstado(containerId));
 
   const btn = document.createElement("button");
   btn.type = "button";
   btn.textContent = "×";
   btn.title = "Eliminar detalle";
-  btn.onclick = () => row.remove();
+  btn.onclick = () => { row.remove(); recalcularEstado(containerId); };
 
   row.appendChild(check);
   row.appendChild(input);
   row.appendChild(btn);
   container.appendChild(row);
+
+  recalcularEstado(containerId);
 }
 
 function recolectarCosas(containerId, className) {
   const rows = document.querySelectorAll("#" + containerId + " .cosa-row");
-  const cosas = [];
-  const completadas = [];
+  const cosas = [], completadas = [];
   rows.forEach(row => {
     const input = row.querySelector("." + className);
     const check = row.querySelector("." + className + "-check");
@@ -315,7 +307,160 @@ function recolectarCosas(containerId, className) {
       completadas.push(!!(check && check.checked));
     }
   });
-  return { cosas: cosas.join("</>"), completadas: completadas };
+  return { cosas: cosas.join("</>"), completadas };
+}
+
+/* ============================================================
+   RECALCULAR ESTADO SEGÚN CHECKBOXES
+============================================================ */
+function recalcularEstado(containerId) {
+  // Determinar prefijo (np o mp) y el input de estado
+  let estadoInputId = null;
+  if (containerId === "np-cosas") estadoInputId = "np-estado";
+  else if (containerId === "mp-cosas") estadoInputId = "mp-estado";
+  if (!estadoInputId) return;
+
+  const rows = document.querySelectorAll("#" + containerId + " .cosa-row");
+  let total = 0, marcados = 0;
+  rows.forEach(row => {
+    const input = row.querySelector("input[type='text']");
+    if (!input || !input.value.trim()) return;
+    total++;
+    const check = row.querySelector("input[type='checkbox']");
+    if (check && check.checked) marcados++;
+  });
+
+  let estado = "Solamente tomado";
+  if (total > 0 && marcados === total) estado = "Terminado";
+  else if (marcados > 0) estado = "En proceso";
+
+  const el = document.getElementById(estadoInputId);
+  if (el) el.value = estado;
+}
+
+/* ============================================================
+   FILAS DE MODIFICACIONES (checkbox + select + precio readonly)
+============================================================ */
+async function addModificacionRow(containerId, value, precio) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  const modificaciones = await cargarModificaciones();
+
+  const row = document.createElement("div");
+  row.className = "mod-row";
+
+  const check = document.createElement("input");
+  check.type = "checkbox";
+  check.className = "mod-check";
+  check.title = "Incluir esta modificación";
+
+  const select = document.createElement("select");
+  select.className = "mod-select";
+  const emptyOpt = document.createElement("option");
+  emptyOpt.value = "";
+  emptyOpt.textContent = "-- Seleccionar modificación --";
+  select.appendChild(emptyOpt);
+  modificaciones.forEach(m => {
+    const opt = document.createElement("option");
+    opt.value = m.nombre;
+    opt.textContent = m.nombre + " ($" + m.precio + ")";
+    opt.dataset.precio = m.precio;
+    select.appendChild(opt);
+  });
+  if (value) {
+    const exists = Array.from(select.options).some(o => o.value === value);
+    if (!exists) {
+      const opt = document.createElement("option");
+      opt.value = value;
+      opt.textContent = value;
+      opt.dataset.precio = precio || 0;
+      select.appendChild(opt);
+    }
+    select.value = value;
+  }
+
+  const precioInput = document.createElement("input");
+  precioInput.type = "number";
+  precioInput.className = "mod-precio";
+  precioInput.readOnly = true;
+  precioInput.value = precio != null ? precio : "";
+  precioInput.placeholder = "Precio";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = "×";
+  btn.title = "Eliminar modificación";
+  btn.onclick = () => { row.remove(); recalcularPrecio(containerId); };
+
+  select.addEventListener("change", () => {
+    const opt = select.options[select.selectedIndex];
+    const p = opt && opt.dataset.precio ? Number(opt.dataset.precio) : 0;
+    precioInput.value = isNaN(p) ? "" : p;
+    recalcularPrecio(containerId);
+  });
+
+  check.addEventListener("change", () => recalcularPrecio(containerId));
+
+  row.appendChild(check);
+  row.appendChild(select);
+  row.appendChild(precioInput);
+  row.appendChild(btn);
+  container.appendChild(row);
+
+  recalcularPrecio(containerId);
+}
+
+function recolectarModificaciones(containerId) {
+  const rows = document.querySelectorAll("#" + containerId + " .mod-row");
+  const mods = [];
+  rows.forEach(row => {
+    const check = row.querySelector(".mod-check");
+    const select = row.querySelector(".mod-select");
+    const precioInput = row.querySelector(".mod-precio");
+    if (!select) return;
+    const nombre = select.value;
+    if (!nombre) return;
+    const precio = Number(precioInput?.value) || 0;
+    const activa = !!(check && check.checked);
+    mods.push({ nombre, precio, activa });
+  });
+  return mods;
+}
+
+function recalcularPrecio(containerId) {
+  let precioInputId = null;
+  let totalInputId = null;
+  let descuentoInputId = null;
+
+  if (containerId === "np-modificaciones") {
+    precioInputId = "np-precio";
+    totalInputId = "np-precio-total";
+    descuentoInputId = "np-descuento";
+  } else if (containerId === "mp-modificaciones") {
+    precioInputId = "mp-precio";
+    totalInputId = "mp-precio-total";
+    descuentoInputId = "mp-descuento";
+  } else return;
+
+  const rows = document.querySelectorAll("#" + containerId + " .mod-row");
+  let suma = 0;
+  rows.forEach(row => {
+    const check = row.querySelector(".mod-check");
+    const precioInput = row.querySelector(".mod-precio");
+    if (check && check.checked && precioInput) {
+      suma += Number(precioInput.value) || 0;
+    }
+  });
+
+  const precioEl = document.getElementById(precioInputId);
+  if (precioEl) precioEl.value = suma.toFixed(2);
+
+  // total = precio - descuento
+  const descEl = document.getElementById(descuentoInputId);
+  const desc = descEl ? (Number(descEl.value) || 0) : 0;
+  const totalEl = document.getElementById(totalInputId);
+  if (totalEl) totalEl.value = (suma - desc).toFixed(2);
 }
 
 /* ============================================================
@@ -366,9 +511,7 @@ async function copyToClipboard(text) {
       await navigator.clipboard.writeText(text);
       return true;
     }
-  } catch (e) {
-    console.warn("Clipboard API falló, usando fallback:", e);
-  }
+  } catch (e) { console.warn("Clipboard API falló, usando fallback:", e); }
 
   try {
     const ta = document.createElement("textarea");
@@ -402,9 +545,7 @@ async function cargarClientes(force = false) {
   return cachedClientes;
 }
 
-function invalidarCacheClientes() {
-  cachedClientes = null;
-}
+function invalidarCacheClientes() { cachedClientes = null; }
 
 async function llenarSelectClientes(selectId, clienteIdSeleccionado) {
   const sel = document.getElementById(selectId);
@@ -426,7 +567,7 @@ async function llenarSelectClientes(selectId, clienteIdSeleccionado) {
 }
 
 /* --- Modal de crear cliente --- */
-let contextoModalCliente = null; // 'nuevo' | 'mod'
+let contextoModalCliente = null;
 
 function abrirModalCliente(contexto) {
   contextoModalCliente = contexto;
@@ -447,16 +588,11 @@ async function guardarNuevoCliente() {
   const telefono = document.getElementById("nc-telefono").value.trim();
   const errEl = document.getElementById("nc-error");
 
-  if (!nombre) {
-    errEl.textContent = "El nombre es obligatorio.";
-    return;
-  }
+  if (!nombre) { errEl.textContent = "El nombre es obligatorio."; return; }
 
   try {
     const ref = await db.collection("clientes").add({
-      nombre: nombre,
-      telefono: telefono,
-      creadoEn: new Date().toISOString()
+      nombre, telefono, creadoEn: new Date().toISOString()
     });
     invalidarCacheClientes();
 
@@ -474,25 +610,22 @@ async function guardarNuevoCliente() {
 /* ============================================================
    NUEVO PEDIDO
 ============================================================ */
-document.getElementById("np-precio").addEventListener("input", calcNPTotal);
-document.getElementById("np-descuento").addEventListener("input", calcNPTotal);
+document.getElementById("np-descuento").addEventListener("input", function () {
+  if (this.value === "") return;
+  let v = Number(this.value);
+  if (isNaN(v) || v < 0) { this.value = ""; }
+  recalcularPrecio("np-modificaciones");
+});
 
-function calcNPTotal() {
-  const p = parseFloat(document.getElementById("np-precio").value) || 0;
-  const d = parseFloat(document.getElementById("np-descuento").value) || 0;
-  document.getElementById("np-precio-total").value = (p - d).toFixed(2);
-}
+function calcNPTotal() { /* legacy — ya no se usa, se recalcula en recalcularPrecio */ }
 
 let reservedNUT = null;
 
 async function generateUniqueNUT() {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
   for (let attempt = 0; attempt < 8; attempt++) {
     let nut = "";
-    for (let i = 0; i < 6; i++) {
-      nut += chars[Math.floor(Math.random() * chars.length)];
-    }
+    for (let i = 0; i < 6; i++) nut += chars[Math.floor(Math.random() * chars.length)];
     const doc = await db.collection("ticket").doc(nut).get();
     if (!doc.exists) return nut;
   }
@@ -503,22 +636,16 @@ async function prepararNuevoPedido() {
   const previewEl = document.getElementById("np-nut-preview");
   if (!previewEl) return;
 
-  // Cargar select de clientes (sin preselección)
   llenarSelectClientes("np-cliente-select");
+  await cargarModificaciones();
 
-  if (reservedNUT) {
-    previewEl.textContent = reservedNUT;
-    return;
-  }
+  if (reservedNUT) { previewEl.textContent = reservedNUT; return; }
 
   previewEl.textContent = "Generando...";
-
   try {
     const nut = await generateUniqueNUT();
     await db.collection("ticket").doc(nut).set({
-      NUT: nut,
-      reservado: true,
-      reservadoEn: new Date().toISOString()
+      NUT: nut, reservado: true, reservadoEn: new Date().toISOString()
     });
     reservedNUT = nut;
     previewEl.textContent = nut;
@@ -532,33 +659,33 @@ async function prepararNuevoPedido() {
 async function saveNuevoPedido() {
   try {
     const clienteId = document.getElementById("np-cliente-select").value;
-    if (!clienteId) {
-      showToast("Seleccioná un cliente antes de guardar.", "warning");
-      return;
-    }
+    if (!clienteId) { showToast("Seleccioná un cliente antes de guardar.", "warning"); return; }
 
     const clientes = await cargarClientes();
     const clienteObj = clientes.find(c => c.id === clienteId);
-    if (!clienteObj) {
-      showToast("El cliente seleccionado no existe.", "error");
-      return;
-    }
+    if (!clienteObj) { showToast("El cliente seleccionado no existe.", "error"); return; }
 
     const nut = reservedNUT || await generateUniqueNUT();
-    const precio = parseFloat(document.getElementById("np-precio").value) || 0;
-    const descuento = parseFloat(document.getElementById("np-descuento").value) || 0;
     const { cosas, completadas } = recolectarCosas("np-cosas", "np-cosa");
+    const mods = recolectarModificaciones("np-modificaciones");
+    const precio = mods.filter(m => m.activa).reduce((s, m) => s + m.precio, 0);
+
+    let descuento = parseFloat(document.getElementById("np-descuento").value) || 0;
+    if (descuento < 0) descuento = 0;
+
+    const estado = document.getElementById("np-estado").value || "Solamente tomado";
 
     const data = {
       NUT: nut,
-      clienteId: clienteId,
+      clienteId,
       cliente: clienteObj.nombre,
       telefono: clienteObj.telefono || "",
-      personal: document.getElementById("np-personal").value,
+      personal: "Pedritoo",
       "cosas-pedido": cosas,
       "cosas-completadas": completadas,
-      estado: document.getElementById("np-estado").value,
-      precio: precio,
+      modificaciones: mods,
+      estado,
+      precio,
       "descuento-total": descuento,
       "precio-total": precio - descuento,
       "estado-pago": document.getElementById("np-estado-pago").value,
@@ -580,33 +707,29 @@ async function saveNuevoPedido() {
       "*_Atte. Pedritoo_*";
 
     const copiado = await copyToClipboard(mensaje);
-
     if (copiado) {
-      showToast(
-        "Pedido creado correctamente.\nNUT: " + nut + "\n\n✅ Mensaje copiado al portapapeles.",
-        "success"
-      );
+      showToast("Pedido creado correctamente.\nNUT: " + nut + "\n\n✅ Mensaje copiado al portapapeles.", "success");
     } else {
-      console.log("=== MENSAJE PARA EL CLIENTE (copiar manualmente) ===");
+      console.log("=== MENSAJE PARA EL CLIENTE ===");
       console.log(mensaje);
-      showToast(
-        "Pedido creado correctamente.\nNUT: " + nut + "\n\n⚠️ No se pudo copiar el mensaje automáticamente. Está en la consola (F12).",
-        "warning"
-      );
+      showToast("Pedido creado.\nNUT: " + nut + "\n\n⚠️ No se pudo copiar. Mensaje en consola (F12).", "warning");
     }
 
     reservedNUT = null;
-    ["np-personal", "np-estado", "np-precio", "np-descuento", "np-precio-total",
-      "np-estado-pago", "np-mod", "np-notas",
-      "np-imagenes-referencia", "np-imagenes-terminado"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = "";
-    });
     document.getElementById("np-cosas").innerHTML = "";
-    addCosaInput("np-cosas", "np-cosa");
-    const selCliente = document.getElementById("np-cliente-select");
-    if (selCliente) selCliente.value = "";
+    document.getElementById("np-modificaciones").innerHTML = "";
+    document.getElementById("np-notas").value = "";
+    document.getElementById("np-mod").value = "";
+    document.getElementById("np-estado-pago").value = "";
+    document.getElementById("np-descuento").value = "";
+    document.getElementById("np-precio").value = "";
+    document.getElementById("np-precio-total").value = "";
+    document.getElementById("np-imagenes-referencia").value = "";
+    document.getElementById("np-imagenes-terminado").value = "";
+    document.getElementById("np-cliente-select").value = "";
+    document.getElementById("np-estado").value = "Solamente tomado";
 
+    addCosaInput("np-cosas", "np-cosa");
     invalidarCacheClientes();
     prepararNuevoPedido();
 
@@ -619,29 +742,28 @@ async function saveNuevoPedido() {
 /* ============================================================
    MODIFICAR PEDIDO
 ============================================================ */
-document.getElementById("mp-precio").addEventListener("input", calcMPTotal);
-document.getElementById("mp-descuento").addEventListener("input", calcMPTotal);
-
-function calcMPTotal() {
-  const p = parseFloat(document.getElementById("mp-precio").value) || 0;
-  const d = parseFloat(document.getElementById("mp-descuento").value) || 0;
-  document.getElementById("mp-precio-total").value = (p - d).toFixed(2);
-}
+document.getElementById("mp-descuento").addEventListener("input", function () {
+  if (this.value === "") return;
+  let v = Number(this.value);
+  if (isNaN(v) || v < 0) { this.value = ""; }
+  recalcularPrecio("mp-modificaciones");
+});
 
 async function loadModPedido(nut, data) {
+  detenerAutoRefresh();
+
   document.getElementById("mp-nut").value = nut;
-  document.getElementById("mp-personal").value = data.personal || "";
-  setSelectValue("mp-estado", data.estado || "");
-  document.getElementById("mp-precio").value = data.precio != null ? data.precio : "";
-  document.getElementById("mp-descuento").value = data["descuento-total"] != null ? data["descuento-total"] : "";
-  document.getElementById("mp-precio-total").value = data["precio-total"] != null ? data["precio-total"] : "";
-  setSelectValue("mp-estado-pago", data["estado-pago"] || "");
+  document.getElementById("mp-personal").value = "Pedritoo";
   document.getElementById("mp-mod").value = data.mod || "";
   document.getElementById("mp-notas").value = data.notas || "";
   document.getElementById("mp-imagenes-referencia").value = data["imagenes-referencia"] || "";
   document.getElementById("mp-imagenes-terminado").value = data["imagenes-terminado"] || "";
+  document.getElementById("mp-estado-pago").value = data["estado-pago"] || "";
 
-  // Cargar select de clientes (con el cliente actual seleccionado)
+  let desc = data["descuento-total"] != null ? Number(data["descuento-total"]) : 0;
+  if (desc < 0) desc = 0;
+  document.getElementById("mp-descuento").value = desc || "";
+
   await llenarSelectClientes("mp-cliente-select", data.clienteId || "");
 
   // Detalles con checkboxes
@@ -651,42 +773,63 @@ async function loadModPedido(nut, data) {
   const completadas = Array.isArray(data["cosas-completadas"]) ? data["cosas-completadas"] : [];
   if (cosas.length === 0) cosas.push("");
   cosas.forEach((c, i) => addCosaInput("mp-cosas", "mp-cosa", c, completadas[i] || false));
+
+  // Modificaciones
+  const modContainer = document.getElementById("mp-modificaciones");
+  modContainer.innerHTML = "";
+  await cargarModificaciones();
+  let modsGuardadas = Array.isArray(data.modificaciones) ? data.modificaciones : [];
+  if (modsGuardadas.length === 0) {
+    modsGuardadas = [{ nombre: "", precio: 0, activa: false }];
+  }
+  for (const m of modsGuardadas) {
+    await addModificacionRow("mp-modificaciones", m.nombre || "", m.precio || 0);
+    const lastRow = modContainer.lastElementChild;
+    if (lastRow && m.activa) {
+      const chk = lastRow.querySelector(".mod-check");
+      if (chk) chk.checked = true;
+    }
+  }
+  recalcularPrecio("mp-modificaciones");
+
+  // Recalcular estado según checkboxes
+  recalcularEstado("mp-cosas");
+
+  // Iniciar auto-refresh
+  iniciarAutoRefresh(nut);
 }
 
 async function updatePedido() {
   try {
     const nut = document.getElementById("mp-nut").value;
-    if (!nut) {
-      showToast("No hay ningún pedido cargado.", "warning");
-      return;
-    }
+    if (!nut) { showToast("No hay ningún pedido cargado.", "warning"); return; }
 
     const clienteId = document.getElementById("mp-cliente-select").value;
-    if (!clienteId) {
-      showToast("Seleccioná un cliente.", "warning");
-      return;
-    }
+    if (!clienteId) { showToast("Seleccioná un cliente.", "warning"); return; }
 
     const clientes = await cargarClientes();
     const clienteObj = clientes.find(c => c.id === clienteId);
-    if (!clienteObj) {
-      showToast("El cliente seleccionado no existe.", "error");
-      return;
-    }
+    if (!clienteObj) { showToast("El cliente seleccionado no existe.", "error"); return; }
 
-    const precio = parseFloat(document.getElementById("mp-precio").value) || 0;
-    const descuento = parseFloat(document.getElementById("mp-descuento").value) || 0;
     const { cosas, completadas } = recolectarCosas("mp-cosas", "mp-cosa");
+    const mods = recolectarModificaciones("mp-modificaciones");
+    const precio = mods.filter(m => m.activa).reduce((s, m) => s + m.precio, 0);
+
+    let descuento = parseFloat(document.getElementById("mp-descuento").value) || 0;
+    if (descuento < 0) descuento = 0;
+
+    const estado = document.getElementById("mp-estado").value || "Solamente tomado";
 
     await db.collection("ticket").doc(nut).update({
-      clienteId: clienteId,
+      clienteId,
       cliente: clienteObj.nombre,
       telefono: clienteObj.telefono || "",
-      personal: document.getElementById("mp-personal").value,
+      personal: "Pedritoo",
       "cosas-pedido": cosas,
       "cosas-completadas": completadas,
-      estado: document.getElementById("mp-estado").value,
-      precio: precio,
+      modificaciones: mods,
+      estado,
+      precio,
       "descuento-total": descuento,
       "precio-total": precio - descuento,
       "estado-pago": document.getElementById("mp-estado-pago").value,
@@ -698,7 +841,7 @@ async function updatePedido() {
 
     showToast("Pedido " + nut + " actualizado correctamente.", "success");
 
-    // Invalidar cache de tickets por si cambió el cliente
+    detenerAutoRefresh();
     cachedTickets = null;
 
     navStack.length = 0;
@@ -709,6 +852,54 @@ async function updatePedido() {
     console.error(e);
     showToast("Error al actualizar el pedido: " + e.message, "error");
   }
+}
+
+/* ============================================================
+   AUTO-REFRESH DEL PEDIDO ABIERTO (cada 15s)
+============================================================ */
+let autoRefreshInterval = null;
+let autoRefreshNUT = null;
+
+function iniciarAutoRefresh(nut) {
+  detenerAutoRefresh();
+  autoRefreshNUT = nut;
+  autoRefreshInterval = setInterval(async () => {
+    // Solo refrescar si seguimos en la pestaña de mod-pedido y el mismo NUT
+    if (currentTab !== "mod-pedido-pag") return;
+    const nutActual = document.getElementById("mp-nut").value;
+    if (!nutActual || nutActual !== autoRefreshNUT) return;
+
+    try {
+      const doc = await db.collection("ticket").doc(nutActual).get();
+      if (!doc.exists) return;
+      const data = doc.data();
+
+      // Refrescar SOLO si el usuario no está editando activamente campos sensibles.
+      // Refrescamos los campos que no afectan la edición en curso:
+      // - estado-pago, mod, notas, imagenes, y estado calculado.
+      // No sobrescribimos: cliente-select, cosas, modificaciones, descuento.
+      // Si el usuario está escribiendo en notas/mod, mejor no pisar.
+      const notasEl = document.getElementById("mp-notas");
+      const modEl = document.getElementById("mp-mod");
+      const activeEl = document.activeElement;
+
+      if (activeEl !== notasEl) notasEl.value = data.notas || "";
+      if (activeEl !== modEl) modEl.value = data.mod || "";
+      document.getElementById("mp-imagenes-referencia").value = data["imagenes-referencia"] || "";
+      document.getElementById("mp-imagenes-terminado").value = data["imagenes-terminado"] || "";
+      document.getElementById("mp-estado-pago").value = data["estado-pago"] || "";
+    } catch (e) {
+      // silencioso
+    }
+  }, 15000);
+}
+
+function detenerAutoRefresh() {
+  if (autoRefreshInterval) {
+    clearInterval(autoRefreshInterval);
+    autoRefreshInterval = null;
+  }
+  autoRefreshNUT = null;
 }
 
 /* ============================================================
@@ -723,16 +914,12 @@ function formatMoney(val) {
 
 function formatDate(val) {
   if (!val) return "-";
-
   let d;
   try {
     if (typeof val === "object" && typeof val.toDate === "function") d = val.toDate();
     else d = new Date(val);
     if (isNaN(d.getTime())) return String(val);
-  } catch (e) {
-    return String(val);
-  }
-
+  } catch (e) { return String(val); }
   const pad = n => String(n).padStart(2, "0");
   return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear()
     + " - " + pad(d.getHours()) + ":" + pad(d.getMinutes());
@@ -757,7 +944,7 @@ function parseImageUrls(raw, emptyHtml) {
 }
 
 /* ============================================================
-   FILTROS Y BUSCADOR (solo admin)
+   FILTROS Y BUSCADOR
 ============================================================ */
 let filtroActivo = null;
 let cachedTickets = null;
@@ -791,23 +978,12 @@ async function aplicarFiltro(tipo) {
 
   try {
     const tickets = await cargarTickets();
+    let filtrados = [], titulo = "";
 
-    let filtrados = [];
-    let titulo = "";
-
-    if (tipo === "todos") {
-      titulo = "Todos los pedidos";
-      filtrados = tickets.slice();
-    } else if (tipo === "terminados") {
-      titulo = "Pedidos Terminados";
-      filtrados = tickets.filter(t => t.estado === "Terminado");
-    } else if (tipo === "sin-pagar") {
-      titulo = "Pedidos sin pagar";
-      filtrados = tickets.filter(t => t["estado-pago"] === "No pagado");
-    } else if (tipo === "sin-terminar") {
-      titulo = "Pedidos sin terminar";
-      filtrados = tickets.filter(t => t.estado && t.estado !== "Terminado");
-    }
+    if (tipo === "todos") { titulo = "Todos los pedidos"; filtrados = tickets.slice(); }
+    else if (tipo === "terminados") { titulo = "Pedidos Terminados"; filtrados = tickets.filter(t => t.estado === "Terminado"); }
+    else if (tipo === "sin-pagar") { titulo = "Pedidos sin pagar"; filtrados = tickets.filter(t => t["estado-pago"] === "No pagado"); }
+    else if (tipo === "sin-terminar") { titulo = "Pedidos sin terminar"; filtrados = tickets.filter(t => t.estado && t.estado !== "Terminado"); }
 
     filtrados.sort((a, b) => {
       const da = a.registro ? new Date(a.registro).getTime() : 0;
@@ -825,25 +1001,19 @@ async function aplicarFiltro(tipo) {
 
 function renderListadoTickets(filtrados, titulo) {
   const resultadosEl = document.getElementById("filtros-resultados");
-
   if (filtrados.length === 0) {
-    resultadosEl.innerHTML =
-      '<div class="filtros-vacio">No se encontraron ' + escapeHtml(titulo.toLowerCase()) + '.</div>';
+    resultadosEl.innerHTML = '<div class="filtros-vacio">No se encontraron ' + escapeHtml(titulo.toLowerCase()) + '.</div>';
     return;
   }
-
   let html = '<p class="filtros-count">' + escapeHtml(titulo) + ' (' + filtrados.length + ')</p>';
 
   filtrados.forEach(t => {
     const estado = t.estado || "-";
     const estadoPago = t["estado-pago"] || "-";
-
     let estadoBadgeClass = "sin-terminar";
     if (estado === "Terminado") estadoBadgeClass = "terminado";
     else if (estado === "En proceso") estadoBadgeClass = "en-proceso";
-
     let pagoBadgeClass = estadoPago === "Pagado" ? "pagado" : "no-pagado";
-
     const cliente = getCliente(t) || "-";
     const telefono = getTelefono(t) || "-";
 
@@ -864,7 +1034,6 @@ function renderListadoTickets(filtrados, titulo) {
         '</p>' +
       '</div>';
   });
-
   resultadosEl.innerHTML = html;
 }
 
@@ -875,23 +1044,17 @@ async function ejecutarBusqueda() {
 
   const termino = document.getElementById("buscador-input").value.trim().toLowerCase();
   const tipo = document.getElementById("buscador-tipo").value;
-
-  if (!termino) {
-    errorEl.textContent = "Escribí algo para buscar.";
-    return;
-  }
+  if (!termino) { errorEl.textContent = "Escribí algo para buscar."; return; }
 
   ["todos", "terminados", "sin-pagar", "sin-terminar"].forEach(t => {
     const b = document.getElementById("filtro-" + t);
     if (b) b.classList.remove("activo");
   });
   filtroActivo = "busqueda";
-
   resultadosEl.innerHTML = '<div class="filtros-vacio">Buscando...</div>';
 
   try {
     const tickets = await cargarTickets();
-
     const filtrados = tickets.filter(t => {
       let campo = "";
       if (tipo === "telefono") campo = getTelefono(t);
@@ -899,17 +1062,13 @@ async function ejecutarBusqueda() {
       else if (tipo === "mod") campo = t.mod || "";
       return String(campo).toLowerCase().includes(termino);
     });
-
     filtrados.sort((a, b) => {
       const da = a.registro ? new Date(a.registro).getTime() : 0;
       const db_ = b.registro ? new Date(b.registro).getTime() : 0;
       return db_ - da;
     });
-
     const tipoLabel = tipo === "telefono" ? "Número de Teléfono"
-      : tipo === "cliente" ? "Nombre de la persona"
-      : "Modelo";
-
+      : tipo === "cliente" ? "Nombre de la persona" : "Modelo";
     renderListadoTickets(filtrados, 'Resultados para "' + termino + '" en ' + tipoLabel);
   } catch (e) {
     console.error(e);
@@ -932,14 +1091,10 @@ function limpiarBusqueda() {
 
 async function abrirTicketDesdeFiltro(nutEncoded) {
   const nut = decodeURIComponent(nutEncoded);
-
   if (isAdmin()) {
     try {
       const doc = await db.collection("ticket").doc(nut).get();
-      if (!doc.exists) {
-        showToast("NUT no encontrado.", "error");
-        return;
-      }
+      if (!doc.exists) { showToast("NUT no encontrado.", "error"); return; }
       await loadModPedido(nut, doc.data());
       switchTab("mod-pedido-pag");
       showToast("Pedido " + nut + " cargado para editar.", "info");
@@ -957,8 +1112,7 @@ async function abrirTicketDesdeFiltro(nutEncoded) {
 ============================================================ */
 async function listarTodosClientes() {
   document.getElementById("clientes-error").textContent = "";
-  document.getElementById("clientes-resultados").innerHTML =
-    '<div class="filtros-vacio">Cargando...</div>';
+  document.getElementById("clientes-resultados").innerHTML = '<div class="filtros-vacio">Cargando...</div>';
   try {
     const clientes = await cargarClientes(true);
     renderListadoClientes(clientes, "Todos los clientes");
@@ -972,12 +1126,8 @@ async function listarTodosClientes() {
 async function buscarClientes() {
   const term = document.getElementById("buscador-cliente-input").value.trim().toLowerCase();
   document.getElementById("clientes-error").textContent = "";
-  if (!term) {
-    document.getElementById("clientes-error").textContent = "Escribí un nombre para buscar.";
-    return;
-  }
-  document.getElementById("clientes-resultados").innerHTML =
-    '<div class="filtros-vacio">Buscando...</div>';
+  if (!term) { document.getElementById("clientes-error").textContent = "Escribí un nombre para buscar."; return; }
+  document.getElementById("clientes-resultados").innerHTML = '<div class="filtros-vacio">Buscando...</div>';
   try {
     const clientes = await cargarClientes(true);
     const filtrados = clientes.filter(c => (c.nombre || "").toLowerCase().includes(term));
@@ -1011,10 +1161,7 @@ async function abrirPerfilCliente(idEncoded) {
   const id = decodeURIComponent(idEncoded);
   try {
     const doc = await db.collection("clientes").doc(id).get();
-    if (!doc.exists) {
-      showToast("Cliente no encontrado.", "error");
-      return;
-    }
+    if (!doc.exists) { showToast("Cliente no encontrado.", "error"); return; }
     const cliente = { id: doc.id, ...doc.data() };
 
     const snap = await db.collection("ticket").where("clienteId", "==", id).get();
@@ -1078,7 +1225,6 @@ async function abrirPerfilCliente(idEncoded) {
 async function loadPedidoTab(nut) {
   try {
     const doc = await db.collection("ticket").doc(nut).get();
-
     if (!doc.exists) {
       document.getElementById("pedido-content").innerHTML =
         '<h2>Tu Pedido</h2>' +
@@ -1087,13 +1233,11 @@ async function loadPedidoTab(nut) {
     } else {
       renderPedido(doc.data());
     }
-
     switchTab("pedido");
   } catch (e) {
     console.error(e);
     document.getElementById("pedido-content").innerHTML =
-      '<h2>Tu Pedido</h2>' +
-      '<div class="recuadro"><p>Error al cargar el ticket.</p></div>';
+      '<h2>Tu Pedido</h2><div class="recuadro"><p>Error al cargar el ticket.</p></div>';
   }
 }
 
@@ -1114,24 +1258,20 @@ function renderPedido(data) {
   const cosasHtml = cosas.length
     ? cosas.map((c, i) => {
         const hecho = completadas[i];
-        return "<li>" + (hecho ? "✅ " : "☐ ") + (i + 1) + "- " +
-               escapeHtml(c) +
+        return "<li>" + (hecho ? "✅ " : "☐ ") + (i + 1) + "- " + escapeHtml(c) +
                (hecho ? " <em>(completado)</em>" : "") + "</li>";
       }).join("")
     : "<li>-</li>";
 
-  const imagenesHtml = parseImageUrls(
-    data.imagenes,
-    '<strong style="color: red;">No se han adjuntado imágenes...</strong>'
-  );
-  const imagenesRefHtml = parseImageUrls(
-    data["imagenes-referencia"],
-    '<strong style="color: red;">No se han adjuntado imágenes de referencia...</strong>'
-  );
-  const imagenesTermHtml = parseImageUrls(
-    data["imagenes-terminado"],
-    '<em style="color: #888;">Aún no se han adjuntado fotos del pedido terminado.</em>'
-  );
+  // Modificaciones activas
+  const mods = Array.isArray(data.modificaciones) ? data.modificaciones.filter(m => m.activa) : [];
+  const modsHtml = mods.length
+    ? mods.map(m => "<li>" + escapeHtml(m.nombre) + " — $" + formatMoney(m.precio) + "</li>").join("")
+    : "<li>-</li>";
+
+  const imagenesHtml = parseImageUrls(data.imagenes, '<strong style="color: red;">No se han adjuntado imágenes...</strong>');
+  const imagenesRefHtml = parseImageUrls(data["imagenes-referencia"], '<strong style="color: red;">No se han adjuntado imágenes de referencia...</strong>');
+  const imagenesTermHtml = parseImageUrls(data["imagenes-terminado"], '<em style="color: #888;">Aún no se han adjuntado fotos del pedido terminado.</em>');
 
   const cliente = getCliente(data);
   const telefono = getTelefono(data);
@@ -1139,72 +1279,23 @@ function renderPedido(data) {
   document.getElementById("pedido-content").innerHTML =
     '<h2>Tu Pedido</h2>' +
     '<div class="recuadro">' +
-
-      '<strong>Cliente:</strong>' +
-      '<div class="readonly-field">' + escapeHtml(cliente || "-") + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Número de Teléfono:</strong>' +
-      '<div class="readonly-field">' + escapeHtml(telefono || "-") + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Personal que está atendiendo tu pedido:</strong>' +
-      '<div class="readonly-field">' + escapeHtml(data.personal || "-") + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Detalles del pedido:</strong>' +
-      '<div class="readonly-field readonly-field-block">' +
-        '<ul class="lista-detalles">' + cosasHtml + '</ul>' +
-      '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Estado del pedido:</strong>' +
-      '<div class="readonly-field" style="color:' + estadoColor + ';font-weight:700;">' + escapeHtml(estado || "-") + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Fecha y Hora cuando se registró el pedido:</strong>' +
-      '<div class="readonly-field">' + formatDate(data.registro) + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Precio del Pedido:</strong>' +
-      '<div class="readonly-field">$' + formatMoney(data.precio) + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Descuentos aplicados en total:</strong>' +
-      '<div class="readonly-field">' + escapeHtml(String(data["descuento-total"] != null ? data["descuento-total"] : "-")) + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Total a pagar:</strong>' +
-      '<div class="readonly-field">$' + formatMoney(data["precio-total"]) + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Estado del pago:</strong>' +
-      '<div class="readonly-field" style="color:' + estadoPagoColor + ';font-weight:700;">' + escapeHtml(estadoPago || "-") + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>NUT del Pedido:</strong>' +
-      '<div class="readonly-field">' + escapeHtml(data.NUT || "-") + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Modelo del Pedido:</strong>' +
-      '<div class="readonly-field">' + escapeHtml(data.mod || "-") + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Notas extras:</strong>' +
-      '<div class="readonly-field">' + escapeHtml(data.notas || "-") + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Imágenes de cómo quedó el pedido:</strong>' +
-      '<div class="readonly-field readonly-field-block">' + imagenesHtml + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Fotos de referencia:</strong>' +
-      '<div class="readonly-field readonly-field-block">' + imagenesRefHtml + '</div>' +
-      '<hr class="mini">' +
-
-      '<strong>Fotos del pedido terminado:</strong>' +
-      '<div class="readonly-field readonly-field-block">' + imagenesTermHtml + '</div>' +
-
+      '<strong>Cliente:</strong><div class="readonly-field">' + escapeHtml(cliente || "-") + '</div><hr class="mini">' +
+      '<strong>Número de Teléfono:</strong><div class="readonly-field">' + escapeHtml(telefono || "-") + '</div><hr class="mini">' +
+      '<strong>Personal que está atendiendo tu pedido:</strong><div class="readonly-field">' + escapeHtml(data.personal || "-") + '</div><hr class="mini">' +
+      '<strong>Detalles del pedido:</strong><div class="readonly-field readonly-field-block"><ul class="lista-detalles">' + cosasHtml + '</ul></div><hr class="mini">' +
+      '<strong>Modificaciones aplicadas:</strong><div class="readonly-field readonly-field-block"><ul class="lista-detalles">' + modsHtml + '</ul></div><hr class="mini">' +
+      '<strong>Estado del pedido:</strong><div class="readonly-field" style="color:' + estadoColor + ';font-weight:700;">' + escapeHtml(estado || "-") + '</div><hr class="mini">' +
+      '<strong>Fecha y Hora cuando se registró el pedido:</strong><div class="readonly-field">' + formatDate(data.registro) + '</div><hr class="mini">' +
+      '<strong>Precio del Pedido:</strong><div class="readonly-field">$' + formatMoney(data.precio) + '</div><hr class="mini">' +
+      '<strong>Descuentos aplicados en total:</strong><div class="readonly-field">' + escapeHtml(String(data["descuento-total"] != null ? data["descuento-total"] : "-")) + '</div><hr class="mini">' +
+      '<strong>Total a pagar:</strong><div class="readonly-field">$' + formatMoney(data["precio-total"]) + '</div><hr class="mini">' +
+      '<strong>Estado del pago:</strong><div class="readonly-field" style="color:' + estadoPagoColor + ';font-weight:700;">' + escapeHtml(estadoPago || "-") + '</div><hr class="mini">' +
+      '<strong>NUT del Pedido:</strong><div class="readonly-field">' + escapeHtml(data.NUT || "-") + '</div><hr class="mini">' +
+      '<strong>Modelo del Pedido:</strong><div class="readonly-field">' + escapeHtml(data.mod || "-") + '</div><hr class="mini">' +
+      '<strong>Notas extras:</strong><div class="readonly-field">' + escapeHtml(data.notas || "-") + '</div><hr class="mini">' +
+      '<strong>Imágenes de cómo quedó el pedido:</strong><div class="readonly-field readonly-field-block">' + imagenesHtml + '</div><hr class="mini">' +
+      '<strong>Fotos de referencia:</strong><div class="readonly-field readonly-field-block">' + imagenesRefHtml + '</div><hr class="mini">' +
+      '<strong>Fotos del pedido terminado:</strong><div class="readonly-field readonly-field-block">' + imagenesTermHtml + '</div>' +
     '</div>';
 }
 
@@ -1222,7 +1313,6 @@ function showWelcome() {
   text.split(" ").forEach((word, wordIdx, arr) => {
     const wordSpan = document.createElement("span");
     wordSpan.className = "welcome-word";
-
     word.split("").forEach(ch => {
       const chSpan = document.createElement("span");
       chSpan.className = "welcome-char";
@@ -1231,9 +1321,7 @@ function showWelcome() {
       charIndex++;
       wordSpan.appendChild(chSpan);
     });
-
     textEl.appendChild(wordSpan);
-
     if (wordIdx < arr.length - 1) {
       textEl.appendChild(document.createTextNode(" "));
       charIndex++;
@@ -1268,6 +1356,9 @@ function init() {
   addCosaInput("np-cosas", "np-cosa");
   addCosaInput("mp-cosas", "mp-cosa");
 
+  // Precargar modificaciones desde Firestore
+  cargarModificaciones().catch(e => console.warn("modificaciones:", e));
+
   currentTab = "inicio";
 
   const search = window.location.search;
@@ -1280,7 +1371,6 @@ function init() {
   }
 
   if (nutParam) {
-    // 🔑 Si es admin y abre un link de pedido → modo edición automático
     if (isAdmin()) {
       db.collection("ticket").doc(nutParam).get()
         .then(doc => {
