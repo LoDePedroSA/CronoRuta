@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administrar Modificaciones — Taller de Pedritoo</title>
+
+<style>
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  color: #222;
+  padding-bottom: 120px;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: linear-gradient(135deg, #e0e7ff 0%, #f0e7ff 50%, #e7f0ff 100%);
+  background-size: 400% 400%;
+  background-attachment: fixed;
+  animation: bgShift 20s ease infinite;
+  position: relative;
+}
+
+@keyframes bgShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(60px);
+  opacity: 0.4;
+}
+
+body::before {
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(0, 123, 255, 0.4), transparent 70%);
+  top: -100px;
+  right: -100px;
+  animation: float1 15s ease-in-out infinite;
+}
+
+body::after {
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(108, 17, 203, 0.3), transparent 70%);
+  bottom: -150px;
+  left: -150px;
+  animation: float2 20s ease-in-out infinite;
+}
+
+@keyframes float1 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-50px, 50px); }
+}
+
+@keyframes float2 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(50px, -50px); }
+}
+
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #007bff, #6a11cb);
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #0056b3, #4a0f8a);
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px;
+  position: relative;
+  z-index: 1;
+}
+
+h1 {
+  font-size: 2em;
+  margin: 10px 0 20px;
+  background: linear-gradient(135deg, #007bff, #6a11cb, #007bff);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradientText 4s ease infinite;
+  display: inline-block;
+}
+
+@keyframes gradientText {
+  0%, 100% { background-position: 0% center; }
+  50% { background-position: 100% center; }
+}
+
+.recuadro {
+  background: rgba(255, 255, 255, 0.96);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid #e2e6eb;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.3s ease,
+              border-color 0.3s ease;
+  animation: cardIn 0.5s ease-out both;
+  position: relative;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.recuadro:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(0, 123, 255, 0.18);
+  border-color: rgba(0, 123, 255, 0.35);
+}
+
+.recuadro h2 {
+  margin-top: 0;
+  color: #007bff;
+  position: relative;
+  transition: color 0.3s ease;
+  padding-bottom: 8px;
+  font-size: 1.3em;
+}
+
+.recuadro h2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0;
+  background: linear-gradient(90deg, #007bff, #6a11cb);
+  border-radius: 2px;
+  transition: width 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.recuadro:hover h2::after { width: 100%; }
+
+input[type="text"],
+input[type="number"] {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid #dde3ea;
+  border-radius: 8px;
+  font-size: 14px;
+  margin: 6px 0;
+  font-family: inherit;
+  background: #fafbfc;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus {
+  outline: none;
+  border-color: #007bff;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.15);
+}
+
+input::placeholder { color: #9aa5b1; }
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #445;
+  margin-top: 10px;
+  margin-bottom: 2px;
+}
+
+button {
+  border: none;
+  padding: 11px 22px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+  position: relative;
+  overflow: hidden;
+  font-family: inherit;
+}
+
+button.primary {
+  background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 123, 255, 0.25);
+}
+
+button.primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 123, 255, 0.45);
+  filter: brightness(1.08);
+}
+
+button.primary:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(0, 123, 255, 0.25);
+}
+
+button.danger {
+  background: linear-gradient(135deg, #dc3545 0%, #a71d2a 100%);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(220, 53, 69, 0.25);
+}
+
+button.danger:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(220, 53, 69, 0.45);
+}
+
+button.danger:active { transform: translateY(0); }
+
+button.warning {
+  background: linear-gradient(135deg, #ffc107 0%, #d39e00 100%);
+  color: #1a1a1a;
+  box-shadow: 0 2px 6px rgba(255, 193, 7, 0.3);
+}
+
+button.warning:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(255, 193, 7, 0.5);
+}
+
+button.success {
+  background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(40, 167, 69, 0.3);
+}
+
+button.success:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(40, 167, 69, 0.5);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-row button {
+  flex: 1 1 auto;
+  min-width: 120px;
+}
+
+.btn-row button.small {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 9px 16px;
+  font-size: 13px;
+}
+
+/* Lista de modificaciones */
+.lista-mods { margin-top: 6px; }
+
+.mod-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #e2e6eb;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  animation: cardIn 0.35s ease-out both;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.mod-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 123, 255, 0.15);
+  border-color: rgba(0, 123, 255, 0.35);
+}
+
+.mod-item .mod-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.mod-item .mod-nombre {
+  font-weight: 700;
+  color: #222;
+  font-size: 15px;
+  word-break: break-word;
+}
+
+.mod-item .mod-precio {
+  color: #007bff;
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: 2px;
+}
+
+.mod-item .mod-id {
+  font-size: 11px;
+  color: #99a;
+  font-family: 'Courier New', monospace;
+  margin-top: 2px;
+}
+
+.mod-item .mod-acciones {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mod-item .mod-acciones button {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+/* Edición inline */
+.mod-edit-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.mod-edit-form input {
+  flex: 1 1 140px;
+  margin: 0;
+}
+
+.mod-edit-form .btn-row {
+  margin: 0;
+  flex-wrap: nowrap;
+}
+
+.mod-edit-form .btn-row button {
+  padding: 9px 14px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+/* Estados vacíos */
+.vacio {
+  background: #fff;
+  border: 1px dashed #c7d0da;
+  border-radius: 12px;
+  padding: 30px 20px;
+  text-align: center;
+  color: #667;
+  font-style: italic;
+  margin-top: 10px;
+}
+
+/* Contador */
+.contador {
+  color: #555;
+  font-size: 14px;
+  margin: 6px 0 12px;
+  font-weight: 600;
+}
+
+/* Error */
+.error-msg {
+  color: #dc3545;
+  font-size: 13px;
+  margin-top: 6px;
+  min-height: 16px;
+  font-weight: 500;
+}
+
+/* Toast */
+#toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 10000;
+  pointer-events: none;
+  max-width: calc(100vw - 40px);
+}
+
+.toast {
+  min-width: 240px;
+  max-width: 380px;
+  background: #1e1e1e;
+  color: #fff;
+  border-radius: 10px;
+  padding: 14px 18px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  animation: toastIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  font-size: 14px;
+  line-height: 1.4;
+  position: relative;
+  overflow: hidden;
+}
+
+.toast.removing { animation: toastOut 0.3s ease-in forwards; }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(120%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes toastOut {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(120%); }
+}
+
+.toast .toast-icon {
+  font-size: 20px;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.toast .toast-text { flex: 1; white-space: pre-line; }
+
+.toast::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.25);
+  animation: toastBar 4s linear forwards;
+  transform-origin: left center;
+}
+
+@keyframes toastBar {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+.toast.success { background: linear-gradient(135deg, #155724, #28a745); }
+.toast.error { background: linear-gradient(135deg, #721c24, #dc3545); }
+.toast.info { background: linear-gradient(135deg, #0c5460, #17a2b8); }
+.toast.warning { background: linear-gradient(135deg, #856404, #ffc107); color: #1a1a1a; }
+
+/* Loading */
+.loading {
+  text-align: center;
+  padding: 30px;
+  color: #667;
+  font-style: italic;
+}
+
+.spinner {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border: 3px solid rgba(0, 123, 255, 0.2);
+  border-top-color: #007bff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+hr {
+  border: none;
+  border-top: 1px solid #eaeaea;
+  margin: 16px 0;
+}
+
+hr.mini {
+  border-top: 1px solid #f3f3f3;
+  margin: 10px 0;
+}
+
+@media (max-width: 600px) {
+  .mod-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mod-item .mod-acciones {
+    justify-content: flex-end;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <h1>⚙️ Administrar Modificaciones</h1>
+  <p style="color:#556;margin-top:-10px;margin-bottom:20px;font-size:14px;">
+    Gestioná los tipos de modificación y sus precios que se usan en los pedidos del Taller de Pedritoo.
+    Los cambios se guardan directamente en Firestore → <strong>modificaciones</strong>.
+  </p>
+
+  <!-- ================== CREAR ================== -->
+  <div class="recuadro">
+    <h2>➕ Crear nueva modificación</h2>
+    <label for="nueva-nombre">Nombre de la modificación</label>
+    <input type="text" id="nueva-nombre" placeholder="Ej: Pintura extra, Repuesto importado..." maxlength="80">
+
+    <label for="nueva-precio">Precio ($)</label>
+    <input type="number" id="nueva-precio" step="0.01" min="0" placeholder="0.00">
+
+    <div class="error-msg" id="crear-error"></div>
+
+    <div class="btn-row">
+      <button class="primary" id="btn-crear" onclick="crearModificacion()">➕ Crear modificación</button>
+    </div>
+  </div>
+
+  <!-- ================== LISTA ================== -->
+  <div class="recuadro">
+    <h2>📋 Modificaciones existentes</h2>
+    <div class="contador" id="contador">Cargando...</div>
+
+    <div class="btn-row" style="margin-bottom:14px;">
+      <button class="primary" id="btn-refrescar" onclick="cargarLista(true)">🔄 Refrescar</button>
+    </div>
+
+    <div id="lista-modificaciones" class="lista-mods">
+      <div class="loading"><span class="spinner"></span>Cargando modificaciones...</div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast-container"></div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script>
+/* ============================================================
+   CONFIGURACIÓN FIREBASE (misma base que la web original)
+============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyC0Jimi-JuSIF6R18xEB26gHmK2QhIHCKk",
+  authDomain: "armadosstudios.firebaseapp.com",
+  projectId: "armadosstudios",
+  storageBucket: "armadosstudios.firebasestorage.app",
+  messagingSenderId: "750018454804",
+  appId: "1:750018454804:web:3cdb44ea4d63cfca050e01"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const COL = db.collection("modificaciones");
+
+/* ============================================================
+   TOASTS
+============================================================ */
+function showToast(message, type = "info", duration = 4000) {
+  const container = document.getElementById("toast-container");
+  if (!container) { console.log("[Toast]", type, message); return; }
+
+  const icons = { success: "✅", error: "❌", info: "ℹ️", warning: "⚠️" };
+  const toast = document.createElement("div");
+  toast.className = "toast " + type;
+
+  const iconEl = document.createElement("span");
+  iconEl.className = "toast-icon";
+  iconEl.textContent = icons[type] || icons.info;
+
+  const textEl = document.createElement("span");
+  textEl.className = "toast-text";
+  textEl.textContent = message;
+
+  toast.appendChild(iconEl);
+  toast.appendChild(textEl);
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add("removing");
+    setTimeout(() => toast.remove(), 300);
+  }, duration);
+}
+
+/* ============================================================
+   HELPERS
+============================================================ */
+function escapeHtml(s) {
+  if (s === null || s === undefined) return "";
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatMoney(val) {
+  const n = Number(val);
+  if (isNaN(n)) return "0";
+  return n.toLocaleString("es-AR");
+}
+
+/* ============================================================
+   ESTADO GLOBAL
+============================================================ */
+let modificacionesCache = [];
+let editandoId = null;
+
+/* ============================================================
+   CARGAR LISTA
+============================================================ */
+async function cargarLista(mostrarToast = false) {
+  const listaEl = document.getElementById("lista-modificaciones");
+  const contadorEl = document.getElementById("contador");
+  const btnRefresh = document.getElementById("btn-refrescar");
+
+  btnRefresh.disabled = true;
+  listaEl.innerHTML = '<div class="loading"><span class="spinner"></span>Cargando modificaciones...</div>';
+  contadorEl.textContent = "Cargando...";
+
+  try {
+    const snap = await COL.orderBy("nombre").get();
+    modificacionesCache = [];
+    snap.forEach(doc => {
+      const d = doc.data();
+      modificacionesCache.push({
+        id: doc.id,
+        nombre: d.nombre || doc.id,
+        precio: Number(d.precio) || 0
+      });
+    });
+
+    renderLista();
+    if (mostrarToast) showToast("Lista actualizada.", "success");
+  } catch (e) {
+    console.error(e);
+    listaEl.innerHTML = '<div class="vacio">Error al cargar: ' + escapeHtml(e.message) + '</div>';
+    contadorEl.textContent = "";
+    showToast("Error al cargar modificaciones: " + e.message, "error");
+  } finally {
+    btnRefresh.disabled = false;
+  }
+}
+
+/* ============================================================
+   RENDER LISTA
+============================================================ */
+function renderLista() {
+  const listaEl = document.getElementById("lista-modificaciones");
+  const contadorEl = document.getElementById("contador");
+
+  contadorEl.textContent = "Total: " + modificacionesCache.length + " modificación(es)";
+
+  if (modificacionesCache.length === 0) {
+    listaEl.innerHTML = '<div class="vacio">Todavía no hay modificaciones creadas. ¡Creá la primera arriba!</div>';
+    return;
+  }
+
+  let html = "";
+  modificacionesCache.forEach(m => {
+    if (editandoId === m.id) {
+      html += renderFilaEdicion(m);
+    } else {
+      html += renderFilaNormal(m);
+    }
+  });
+  listaEl.innerHTML = html;
+}
+
+function renderFilaNormal(m) {
+  return (
+    '<div class="mod-item" data-id="' + escapeHtml(m.id) + '">' +
+      '<div class="mod-info">' +
+        '<div class="mod-nombre">' + escapeHtml(m.nombre) + '</div>' +
+        '<div class="mod-precio">$' + formatMoney(m.precio) + '</div>' +
+        '<div class="mod-id">ID: ' + escapeHtml(m.id) + '</div>' +
+      '</div>' +
+      '<div class="mod-acciones">' +
+        '<button class="warning small" onclick="iniciarEdicion(\'' + escapeHtml(m.id) + '\')">✏️ Editar</button>' +
+        '<button class="danger small" onclick="eliminarModificacion(\'' + escapeHtml(m.id) + '\', \'' + escapeHtml(m.nombre.replace(/'/g, "\\'")) + '\')">🗑 Eliminar</button>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function renderFilaEdicion(m) {
+  return (
+    '<div class="mod-item" data-id="' + escapeHtml(m.id) + '">' +
+      '<div class="mod-edit-form">' +
+        '<input type="text" id="edit-nombre-' + escapeHtml(m.id) + '" value="' + escapeHtml(m.nombre) + '" placeholder="Nombre" maxlength="80">' +
+        '<input type="number" id="edit-precio-' + escapeHtml(m.id) + '" value="' + m.precio + '" step="0.01" min="0" placeholder="Precio">' +
+        '<div class="btn-row">' +
+          '<button class="success small" onclick="guardarEdicion(\'' + escapeHtml(m.id) + '\')">💾 Guardar</button>' +
+          '<button class="primary small" onclick="cancelarEdicion()">✖ Cancelar</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+/* ============================================================
+   CREAR
+============================================================ */
+async function crearModificacion() {
+  const nombreEl = document.getElementById("nueva-nombre");
+  const precioEl = document.getElementById("nueva-precio");
+  const errEl = document.getElementById("crear-error");
+  const btn = document.getElementById("btn-crear");
+
+  const nombre = nombreEl.value.trim();
+  let precio = parseFloat(precioEl.value);
+
+  errEl.textContent = "";
+
+  if (!nombre) {
+    errEl.textContent = "El nombre es obligatorio.";
+    nombreEl.focus();
+    return;
+  }
+
+  if (isNaN(precio) || precio < 0) {
+    errEl.textContent = "El precio debe ser un número mayor o igual a 0.";
+    precioEl.focus();
+    return;
+  }
+
+  // Evitar duplicados por nombre (case-insensitive)
+  const dup = modificacionesCache.find(m => m.nombre.toLowerCase() === nombre.toLowerCase());
+  if (dup) {
+    errEl.textContent = "Ya existe una modificación con ese nombre (ID: " + dup.id + ").";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "⏳ Creando...";
+
+  try {
+    const ref = await COL.add({
+      nombre,
+      precio,
+      creadoEn: new Date().toISOString()
+    });
+
+    showToast("Modificación '" + nombre + "' creada (ID: " + ref.id + ").", "success");
+
+    nombreEl.value = "";
+    precioEl.value = "";
+    nombreEl.focus();
+
+    await cargarLista(false);
+  } catch (e) {
+    console.error(e);
+    errEl.textContent = "Error al crear: " + e.message;
+    showToast("Error al crear la modificación: " + e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "➕ Crear modificación";
+  }
+}
+
+/* ============================================================
+   EDITAR
+============================================================ */
+function iniciarEdicion(id) {
+  editandoId = id;
+  renderLista();
+  setTimeout(() => {
+    const input = document.getElementById("edit-nombre-" + id);
+    if (input) { input.focus(); input.select(); }
+  }, 30);
+}
+
+function cancelarEdicion() {
+  editandoId = null;
+  renderLista();
+}
+
+async function guardarEdicion(id) {
+  const nombreEl = document.getElementById("edit-nombre-" + id);
+  const precioEl = document.getElementById("edit-precio-" + id);
+  if (!nombreEl || !precioEl) return;
+
+  const nombre = nombreEl.value.trim();
+  let precio = parseFloat(precioEl.value);
+
+  if (!nombre) {
+    showToast("El nombre no puede estar vacío.", "warning");
+    nombreEl.focus();
+    return;
+  }
+
+  if (isNaN(precio) || precio < 0) {
+    showToast("El precio debe ser un número mayor o igual a 0.", "warning");
+    precioEl.focus();
+    return;
+  }
+
+  // Evitar duplicados por nombre (excluyendo el propio)
+  const dup = modificacionesCache.find(
+    m => m.id !== id && m.nombre.toLowerCase() === nombre.toLowerCase()
+  );
+  if (dup) {
+    showToast("Ya existe otra modificación con ese nombre (ID: " + dup.id + ").", "warning");
+    return;
+  }
+
+  try {
+    await COL.doc(id).update({
+      nombre,
+      precio,
+      actualizadoEn: new Date().toISOString()
+    });
+
+    showToast("Modificación actualizada correctamente.", "success");
+    editandoId = null;
+    await cargarLista(false);
+  } catch (e) {
+    console.error(e);
+    showToast("Error al actualizar: " + e.message, "error");
+  }
+}
+
+/* ============================================================
+   ELIMINAR
+============================================================ */
+async function eliminarModificacion(id, nombre) {
+  const ok = confirm(
+    "¿Seguro que querés eliminar la modificación?\n\n" +
+    "Nombre: " + nombre + "\n" +
+    "ID: " + id + "\n\n" +
+    "Esta acción no se puede deshacer. Los pedidos existentes que ya usaban esta modificación NO se verán afectados (guardan una copia del nombre y precio)."
+  );
+  if (!ok) return;
+
+  try {
+    await COL.doc(id).delete();
+    showToast("Modificación '" + nombre + "' eliminada.", "success");
+    if (editandoId === id) editandoId = null;
+    await cargarLista(false);
+  } catch (e) {
+    console.error(e);
+    showToast("Error al eliminar: " + e.message, "error");
+  }
+}
+
+/* ============================================================
+   INICIALIZACIÓN
+============================================================ */
+window.addEventListener("DOMContentLoaded", () => {
+  cargarLista(false);
+
+  // Enter en el formulario de creación
+  document.getElementById("nueva-nombre").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("nueva-precio").focus(); }
+  });
+  document.getElementById("nueva-precio").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); crearModificacion(); }
+  });
+});
+</script>
+
+</body>
+</html>
