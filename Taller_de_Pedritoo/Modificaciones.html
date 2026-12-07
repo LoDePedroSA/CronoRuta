@@ -277,6 +277,128 @@ button:disabled {
   font-size: 13px;
 }
 
+/* ===== NUEVO: contenedor de input con sugerencias ===== */
+.input-sugerencias-wrap {
+  position: relative;
+}
+
+.sugerencias-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1.5px solid #007bff;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  box-shadow: 0 8px 20px rgba(0, 123, 255, 0.18);
+  z-index: 50;
+  max-height: 220px;
+  overflow-y: auto;
+  display: none;
+}
+
+.sugerencias-dropdown.visible { display: block; }
+
+.sugerencia-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f3f7;
+  transition: background 0.15s;
+  font-size: 14px;
+}
+
+.sugerencia-item:last-child { border-bottom: none; }
+
+.sugerencia-item:hover,
+.sugerencia-item.activa {
+  background: #eef5ff;
+}
+
+.sugerencia-item .sug-nombre {
+  font-weight: 700;
+  color: #222;
+}
+
+.sugerencia-item .sug-precio {
+  color: #007bff;
+  font-weight: 600;
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.sugerencia-item .sug-id {
+  font-size: 11px;
+  color: #99a;
+  font-family: 'Courier New', monospace;
+  margin-top: 2px;
+}
+
+.sugerencias-vacio {
+  padding: 12px 14px;
+  color: #889;
+  font-style: italic;
+  font-size: 13px;
+}
+
+/* ===== NUEVO: barra de búsqueda ===== */
+.buscador-wrap {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.buscador-wrap input {
+  padding-left: 38px;
+}
+
+.buscador-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  color: #889;
+  pointer-events: none;
+}
+
+.buscador-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #e9edf2;
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  color: #556;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.buscador-clear.visible { display: flex; }
+
+.buscador-clear:hover {
+  background: #d4dbe4;
+  transform: translateY(-50%) scale(1.1);
+}
+
+.sin-resultados {
+  background: #fff;
+  border: 1px dashed #c7d0da;
+  border-radius: 12px;
+  padding: 24px 20px;
+  text-align: center;
+  color: #667;
+  font-style: italic;
+  margin-top: 10px;
+}
+
 /* Lista de modificaciones */
 .lista-mods { margin-top: 6px; }
 
@@ -526,7 +648,10 @@ hr.mini {
   <div class="recuadro">
     <h2>➕ Crear nueva modificación</h2>
     <label for="nueva-nombre">Nombre de la modificación</label>
-    <input type="text" id="nueva-nombre" placeholder="Ej: Pintura extra, Repuesto importado..." maxlength="80">
+    <div class="input-sugerencias-wrap">
+      <input type="text" id="nueva-nombre" placeholder="Ej: Pintura extra, Repuesto importado..." maxlength="80" autocomplete="off">
+      <div class="sugerencias-dropdown" id="sugerencias-dropdown"></div>
+    </div>
 
     <label for="nueva-precio">Precio ($)</label>
     <input type="number" id="nueva-precio" step="0.01" min="0" placeholder="0.00">
@@ -542,6 +667,13 @@ hr.mini {
   <div class="recuadro">
     <h2>📋 Modificaciones existentes</h2>
     <div class="contador" id="contador">Cargando...</div>
+
+    <!-- ===== NUEVO: barra de búsqueda ===== -->
+    <div class="buscador-wrap">
+      <span class="buscador-icon">🔍</span>
+      <input type="text" id="buscador" placeholder="Buscar modificación por nombre..." autocomplete="off">
+      <button type="button" class="buscador-clear" id="buscador-clear" onclick="limpiarBuscador()" title="Limpiar búsqueda">✕</button>
+    </div>
 
     <div class="btn-row" style="margin-bottom:14px;">
       <button class="primary" id="btn-refrescar" onclick="cargarLista(true)">🔄 Refrescar</button>
@@ -623,11 +755,21 @@ function formatMoney(val) {
   return n.toLocaleString("es-AR");
 }
 
+/* Normaliza texto: minúsculas y sin tildes, para comparar mejor */
+function normalizarTexto(str) {
+  return String(str)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
 /* ============================================================
    ESTADO GLOBAL
 ============================================================ */
 let modificacionesCache = [];
 let editandoId = null;
+let filtroBusqueda = "";
 
 /* ============================================================
    CARGAR LISTA
@@ -666,21 +808,43 @@ async function cargarLista(mostrarToast = false) {
 }
 
 /* ============================================================
-   RENDER LISTA
+   RENDER LISTA (con filtro de búsqueda)
 ============================================================ */
 function renderLista() {
   const listaEl = document.getElementById("lista-modificaciones");
   const contadorEl = document.getElementById("contador");
+  const clearBtn = document.getElementById("buscador-clear");
 
-  contadorEl.textContent = "Total: " + modificacionesCache.length + " modificación(es)";
+  // Mostrar/ocultar botón de limpiar
+  if (clearBtn) clearBtn.classList.toggle("visible", filtroBusqueda.length > 0);
+
+  const filtroNorm = normalizarTexto(filtroBusqueda);
+
+  let visibles = modificacionesCache;
+  if (filtroNorm) {
+    visibles = modificacionesCache.filter(m =>
+      normalizarTexto(m.nombre).includes(filtroNorm)
+    );
+  }
+
+  if (!filtroNorm) {
+    contadorEl.textContent = "Total: " + modificacionesCache.length + " modificación(es)";
+  } else {
+    contadorEl.textContent = "Mostrando " + visibles.length + " de " + modificacionesCache.length + " modificación(es)";
+  }
 
   if (modificacionesCache.length === 0) {
     listaEl.innerHTML = '<div class="vacio">Todavía no hay modificaciones creadas. ¡Creá la primera arriba!</div>';
     return;
   }
 
+  if (visibles.length === 0) {
+    listaEl.innerHTML = '<div class="sin-resultados">No se encontraron modificaciones que coincidan con "<strong>' + escapeHtml(filtroBusqueda) + '</strong>".</div>';
+    return;
+  }
+
   let html = "";
-  modificacionesCache.forEach(m => {
+  visibles.forEach(m => {
     if (editandoId === m.id) {
       html += renderFilaEdicion(m);
     } else {
@@ -722,6 +886,73 @@ function renderFilaEdicion(m) {
 }
 
 /* ============================================================
+   BARRA DE BÚSQUEDA
+============================================================ */
+function limpiarBuscador() {
+  const input = document.getElementById("buscador");
+  input.value = "";
+  filtroBusqueda = "";
+  renderLista();
+  input.focus();
+}
+
+/* ============================================================
+   SUGERENCIAS EN INPUT DE CREACIÓN
+============================================================ */
+function renderSugerencias() {
+  const input = document.getElementById("nueva-nombre");
+  const dropdown = document.getElementById("sugerencias-dropdown");
+  const texto = input.value.trim();
+  const textoNorm = normalizarTexto(texto);
+
+  // Si no hay texto suficiente, ocultar
+  if (textoNorm.length < 2) {
+    dropdown.classList.remove("visible");
+    dropdown.innerHTML = "";
+    return;
+  }
+
+  // Buscar coincidencias (parciales) en la caché
+  const coincidencias = modificacionesCache.filter(m =>
+    normalizarTexto(m.nombre).includes(textoNorm)
+  );
+
+  if (coincidencias.length === 0) {
+    dropdown.innerHTML = '<div class="sugerencias-vacio">No hay modificaciones existentes con ese nombre.</div>';
+    dropdown.classList.add("visible");
+    return;
+  }
+
+  let html = "";
+  coincidencias.forEach(m => {
+    html +=
+      '<div class="sugerencia-item" onclick="aplicarSugerencia(\'' + escapeHtml(m.nombre.replace(/'/g, "\\'")) + '\',' + m.precio + ')">' +
+        '<div class="sug-nombre">' + escapeHtml(m.nombre) + '</div>' +
+        '<div class="sug-precio">$' + formatMoney(m.precio) + '</div>' +
+        '<div class="sug-id">ID: ' + escapeHtml(m.id) + '</div>' +
+      '</div>';
+  });
+  dropdown.innerHTML = html;
+  dropdown.classList.add("visible");
+}
+
+function aplicarSugerencia(nombre, precio) {
+  const input = document.getElementById("nueva-nombre");
+  const precioInput = document.getElementById("nueva-precio");
+  input.value = nombre;
+  if (precioInput && (precioInput.value === "" || precioInput.value === "0")) {
+    precioInput.value = precio;
+  }
+  document.getElementById("sugerencias-dropdown").classList.remove("visible");
+  precioInput.focus();
+}
+
+function ocultarSugerencias() {
+  const dropdown = document.getElementById("sugerencias-dropdown");
+  dropdown.classList.remove("visible");
+}
+
+/* ============================================================
    CREAR
 ============================================================ */
 async function crearModificacion() {
@@ -734,6 +965,7 @@ async function crearModificacion() {
   let precio = parseFloat(precioEl.value);
 
   errEl.textContent = "";
+  ocultarSugerencias();
 
   if (!nombre) {
     errEl.textContent = "El nombre es obligatorio.";
@@ -747,8 +979,8 @@ async function crearModificacion() {
     return;
   }
 
-  // Evitar duplicados por nombre (case-insensitive)
-  const dup = modificacionesCache.find(m => m.nombre.toLowerCase() === nombre.toLowerCase());
+  // Evitar duplicados por nombre (case-insensitive, sin tildes)
+  const dup = modificacionesCache.find(m => normalizarTexto(m.nombre) === normalizarTexto(nombre));
   if (dup) {
     errEl.textContent = "Ya existe una modificación con ese nombre (ID: " + dup.id + ").";
     return;
@@ -820,7 +1052,7 @@ async function guardarEdicion(id) {
 
   // Evitar duplicados por nombre (excluyendo el propio)
   const dup = modificacionesCache.find(
-    m => m.id !== id && m.nombre.toLowerCase() === nombre.toLowerCase()
+    m => m.id !== id && normalizarTexto(m.nombre) === normalizarTexto(nombre)
   );
   if (dup) {
     showToast("Ya existe otra modificación con ese nombre (ID: " + dup.id + ").", "warning");
@@ -872,11 +1104,71 @@ async function eliminarModificacion(id, nombre) {
 window.addEventListener("DOMContentLoaded", () => {
   cargarLista(false);
 
-  // Enter en el formulario de creación
-  document.getElementById("nueva-nombre").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); document.getElementById("nueva-precio").focus(); }
+  // ===== Buscador =====
+  const buscador = document.getElementById("buscador");
+  buscador.addEventListener("input", () => {
+    filtroBusqueda = buscador.value;
+    renderLista();
   });
-  document.getElementById("nueva-precio").addEventListener("keydown", (e) => {
+  buscador.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      limpiarBuscador();
+    }
+  });
+
+  // ===== Input de creación con sugerencias =====
+  const nuevaNombre = document.getElementById("nueva-nombre");
+  const nuevaPrecio = document.getElementById("nueva-precio");
+  const dropdown = document.getElementById("sugerencias-dropdown");
+
+  nuevaNombre.addEventListener("input", renderSugerencias);
+  nuevaNombre.addEventListener("focus", () => {
+    if (nuevaNombre.value.trim().length >= 2) renderSugerencias();
+  });
+
+  // Cerrar dropdown al hacer clic fuera
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".input-sugerencias-wrap")) {
+      ocultarSugerencias();
+    }
+  });
+
+  // Navegación con teclado en el dropdown
+  nuevaNombre.addEventListener("keydown", (e) => {
+    const items = dropdown.querySelectorAll(".sugerencia-item");
+    const activo = dropdown.querySelector(".sugerencia-item.activa");
+    let idx = activo ? Array.from(items).indexOf(activo) : -1;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (items.length > 0) {
+        idx = (idx + 1) % items.length;
+        items.forEach(it => it.classList.remove("activa"));
+        items[idx].classList.add("activa");
+        items[idx].scrollIntoView({ block: "nearest" });
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (items.length > 0) {
+        idx = (idx - 1 + items.length) % items.length;
+        items.forEach(it => it.classList.remove("activa"));
+        items[idx].classList.add("activa");
+        items[idx].scrollIntoView({ block: "nearest" });
+      }
+    } else if (e.key === "Enter") {
+      if (activo) {
+        e.preventDefault();
+        activo.click();
+      } else {
+        e.preventDefault();
+        nuevaPrecio.focus();
+      }
+    } else if (e.key === "Escape") {
+      ocultarSugerencias();
+    }
+  });
+
+  nuevaPrecio.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); crearModificacion(); }
   });
 });
