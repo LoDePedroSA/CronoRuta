@@ -72,11 +72,26 @@
                 'Tigre - Gral. Rodriguez'
             ]
         },
-        // ✅ NUEVO
         lineaSiete: {
             nombre: 'Empresa Linea Siete S.A. de T.',
             lineas: ['307'],
             ramales: ['E']
+        },
+        laCentralPuenteAlsina: {
+            nombre: 'La Central de Puente Alsina S.A.',
+            lineas: ['16', '116'],
+            ramales: [
+                'Chacarita X Retiro',
+                'Puente Alsina X E. Lomas',
+                'Lederle X E. Busetich'
+            ]
+        }
+    };
+
+    const RAMALES_POR_LINEA = {
+        laCentralPuenteAlsina: {
+            '16': ['Chacarita X Retiro'],
+            '116': ['Puente Alsina X E. Lomas', 'Lederle X E. Busetich']
         }
     };
 
@@ -91,8 +106,8 @@
         mogsma: ['name','int','sda-term-i','llg-term-i','sda-term-v','llg-term-v'],
         tum: ['name','legajo','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion'],
         unionCarcovena: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion'],
-        // ✅ NUEVO
-        lineaSiete: ['name','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v']
+        lineaSiete: ['name','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v'],
+        laCentralPuenteAlsina: ['name','int','sda-term-i','llg-term-i','sda-term-v','llg-term-v']
     };
 
     const TODOS_CAMPOS = ['name','legajo','int','modelo','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','adelanto_atraso_ida','adelanto_atraso_vuelta'];
@@ -960,7 +975,10 @@
         const sel = document.getElementById('ramalSelect');
         sel.innerHTML = '';
         if (!empKey || !EMPRESAS[empKey]) return;
-        EMPRESAS[empKey].ramales.forEach(r => {
+        const lineaSel = document.getElementById('lineaSelect').value;
+        const lista = (RAMALES_POR_LINEA[empKey] && RAMALES_POR_LINEA[empKey][lineaSel])
+            || EMPRESAS[empKey].ramales;
+        lista.forEach(r => {
             const opt = document.createElement('option');
             opt.value = r;
             opt.textContent = r;
@@ -981,10 +999,10 @@
         if (emp && EMPRESAS[emp]) {
             document.getElementById('empresaSelect').value = emp;
             poblarLineas(emp);
-            poblarRamales(emp);
             const lin = linea || localStorage.getItem('linea_guardado');
-            const ram = ramal || localStorage.getItem('ramal_guardado');
             if (lin) document.getElementById('lineaSelect').value = lin;
+            poblarRamales(emp);
+            const ram = ramal || localStorage.getItem('ramal_guardado');
             if (ram) document.getElementById('ramalSelect').value = ram;
         } else {
             poblarLineas('');
@@ -1016,6 +1034,11 @@
     document.getElementById('empresaSelect').addEventListener('change', function() {
         poblarLineas(this.value);
         poblarRamales(this.value);
+    });
+
+    document.getElementById('lineaSelect').addEventListener('change', function() {
+        const emp = document.getElementById('empresaSelect').value;
+        poblarRamales(emp);
     });
 
     document.getElementById('formatoOverlay').addEventListener('click', (e) => {
@@ -1051,8 +1074,8 @@
         if (formato === 'laUnionVicenteLopez') requeridosBase.push('receso');
         if (formato === 'chubut') requeridosBase.push('receso');
         if (formato === 'tum') requeridosBase.push('legajo','receso');
-        // ✅ NUEVO
         if (formato === 'lineaSiete') requeridosBase.push('receso');
+        if (formato === 'laCentralPuenteAlsina') requeridosBase.push('name','int');
 
         const faltantes = requeridosBase.filter(id => {
             const el = document.getElementById(id);
@@ -1137,35 +1160,28 @@ Llegada: ${llgTermV}
 `.trim();
         } else if (formato === 'casanova') {
             plantilla = `
-Planilla Transporte Automotor Casanova S.A
+_*Planilla Transporte Automotor Casanova S.A*_
 
-Linea : ${linea || '—'}
-Chofer : ${name}
-Coche: ${modelo || '—'}
-Interno : ${interno}
-Ramal : ${ramal || '—'}
-IDA
+*Linea:* ${linea || '—'}
+*Chofer:* ${name}
+*Coche:* ${modelo || '—'}
+*Interno:* ${interno}
+*Ramal:* ${ramal || '—'}
+*IDA:*
 
-Salida : ${sdaTermI}
+* *Salida:* ${sdaTermI}
+* *Llegada:* ${llgTermI}
+*Adelanto/Atraso IDA:* ${adelantoAtrasoIDA || '—'}
 
-llegada: ${llgTermI}
+*ESPERA:*
+* *Espera:* ${recesoValor}
 
-Adelanto/Atraso IDA: ${adelantoAtrasoIDA || '—'}
+*VUELTA:*
+* *Salida:* ${sdaTermV}
+* *Llegada:* ${llgTermV}
+* *Adelanto/Atraso VUELTA:* ${adelantoAtrasoVUELTA || '—'}
 
-ESPERA
-
-Espera : ${recesoValor} Minutos
-
-VUELTA           
-
-Salida : ${sdaTermV}
-
-Llegada: ${llgTermV}
-
-Adelanto/Atraso VUELTA: ${adelantoAtrasoVUELTA || '—'}
-
-Incidente : 
-`.trim();
+*Incidente:* `;
         } else if (formato === 'moqsa') {
             const atrasoIda = adelantoAtrasoIDA ? ` (${adelantoAtrasoIDA})` : '';
             const atrasoVuelta = adelantoAtrasoVUELTA ? ` (${adelantoAtrasoVUELTA})` : '';
@@ -1327,7 +1343,6 @@ VUELTA:
     *SATISFACCIÓN*: ${satisfaccion || '_________________'}
 `.trim();
         } else if (formato === 'lineaSiete') {
-            // ✅ NUEVO
             plantilla = `
 *Planilla: Empresa Linea Siete S.A.*
 *Linea:* ${linea || '—'}
@@ -1341,6 +1356,22 @@ VUELTA:
 * *Espera:* ${recesoValor}
 
 *Horarios VUELTA*           
+* *Salida:* ${sdaTermV}
+* *Llegada:* ${llgTermV}
+`.trim();
+        } else if (formato === 'laCentralPuenteAlsina') {
+            plantilla = `
+*Planilla La Central de Puente Alsina S.A.*
+*Linea:* ${linea || '—'}
+*Chofer:* ${name}
+*Interno:* ${interno}
+*Ramal:* ${ramal || '—'}
+
+*IDA:*
+* *Salida:* ${sdaTermI}
+* *Llegada:* ${llgTermI}
+
+*VUELTA:*
 * *Salida:* ${sdaTermV}
 * *Llegada:* ${llgTermV}
 `.trim();
@@ -1380,10 +1411,10 @@ VUELTA:
         if (empGuardada && EMPRESAS[empGuardada]) {
             document.getElementById('empresaSelect').value = empGuardada;
             poblarLineas(empGuardada);
-            poblarRamales(empGuardada);
             const lin = localStorage.getItem('linea_guardado');
-            const ram = localStorage.getItem('ramal_guardado');
             if (lin) document.getElementById('lineaSelect').value = lin;
+            poblarRamales(empGuardada);
+            const ram = localStorage.getItem('ramal_guardado');
             if (ram) document.getElementById('ramalSelect').value = ram;
             formatActual = empGuardada;
             linea = lin || document.getElementById('lineaSelect').value;
