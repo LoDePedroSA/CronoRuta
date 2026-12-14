@@ -77,21 +77,15 @@
             lineas: ['307'],
             ramales: ['E']
         },
+        // ✅ NUEVA EMPRESA
         laCentralPuenteAlsina: {
             nombre: 'La Central de Puente Alsina S.A.',
             lineas: ['16', '116'],
-            ramales: [
-                'Chacarita X Retiro',
-                'Puente Alsina X E. Lomas',
-                'Lederle X E. Busetich'
-            ]
-        }
-    };
-
-    const RAMALES_POR_LINEA = {
-        laCentralPuenteAlsina: {
-            '16': ['Chacarita X Retiro'],
-            '116': ['Puente Alsina X E. Lomas', 'Lederle X E. Busetich']
+            ramalesPorLinea: {
+                '16': ['Chacarita X Retiro'],
+                '116': ['Puente Alsina X E. Lomas', 'Lederle X E. Busetich']
+            },
+            ramales: ['Chacarita X Retiro', 'Puente Alsina X E. Lomas', 'Lederle X E. Busetich']
         }
     };
 
@@ -107,7 +101,8 @@
         tum: ['name','legajo','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion'],
         unionCarcovena: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion'],
         lineaSiete: ['name','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v'],
-        laCentralPuenteAlsina: ['name','int','sda-term-i','llg-term-i','sda-term-v','llg-term-v']
+        // ✅ NUEVA EMPRESA
+        laCentralPuenteAlsina: ['name','int','modelo','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion']
     };
 
     const TODOS_CAMPOS = ['name','legajo','int','modelo','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','adelanto_atraso_ida','adelanto_atraso_vuelta'];
@@ -971,13 +966,15 @@
         });
     }
 
-    function poblarRamales(empKey) {
+    // ✅ MODIFICADO: filtra ramales por línea si la empresa lo define
+    function poblarRamales(empKey, lineaKey) {
         const sel = document.getElementById('ramalSelect');
         sel.innerHTML = '';
         if (!empKey || !EMPRESAS[empKey]) return;
-        const lineaSel = document.getElementById('lineaSelect').value;
-        const lista = (RAMALES_POR_LINEA[empKey] && RAMALES_POR_LINEA[empKey][lineaSel])
-            || EMPRESAS[empKey].ramales;
+        const emp = EMPRESAS[empKey];
+        const lista = (emp.ramalesPorLinea && lineaKey && emp.ramalesPorLinea[lineaKey])
+            ? emp.ramalesPorLinea[lineaKey]
+            : emp.ramales;
         lista.forEach(r => {
             const opt = document.createElement('option');
             opt.value = r;
@@ -1001,12 +998,12 @@
             poblarLineas(emp);
             const lin = linea || localStorage.getItem('linea_guardado');
             if (lin) document.getElementById('lineaSelect').value = lin;
-            poblarRamales(emp);
+            poblarRamales(emp, document.getElementById('lineaSelect').value);
             const ram = ramal || localStorage.getItem('ramal_guardado');
             if (ram) document.getElementById('ramalSelect').value = ram;
         } else {
             poblarLineas('');
-            poblarRamales('');
+            poblarRamales('', '');
         }
         document.getElementById('formatoOverlay').classList.add('active');
     }
@@ -1033,12 +1030,12 @@
 
     document.getElementById('empresaSelect').addEventListener('change', function() {
         poblarLineas(this.value);
-        poblarRamales(this.value);
+        poblarRamales(this.value, document.getElementById('lineaSelect').value);
     });
 
+    // ✅ NUEVO: actualizar ramales al cambiar de línea
     document.getElementById('lineaSelect').addEventListener('change', function() {
-        const emp = document.getElementById('empresaSelect').value;
-        poblarRamales(emp);
+        poblarRamales(document.getElementById('empresaSelect').value, this.value);
     });
 
     document.getElementById('formatoOverlay').addEventListener('click', (e) => {
@@ -1075,7 +1072,8 @@
         if (formato === 'chubut') requeridosBase.push('receso');
         if (formato === 'tum') requeridosBase.push('legajo','receso');
         if (formato === 'lineaSiete') requeridosBase.push('receso');
-        if (formato === 'laCentralPuenteAlsina') requeridosBase.push('name','int');
+        // ✅ NUEVO
+        if (formato === 'laCentralPuenteAlsina') requeridosBase.push('receso');
 
         const faltantes = requeridosBase.filter(id => {
             const el = document.getElementById(id);
@@ -1159,6 +1157,7 @@ Salida: ${sdaTermV}
 Llegada: ${llgTermV}
 `.trim();
         } else if (formato === 'casanova') {
+            // ✅ FORMATO TACSA ACTUALIZADO
             plantilla = `
 _*Planilla Transporte Automotor Casanova S.A*_
 
@@ -1181,7 +1180,8 @@ _*Planilla Transporte Automotor Casanova S.A*_
 * *Llegada:* ${llgTermV}
 * *Adelanto/Atraso VUELTA:* ${adelantoAtrasoVUELTA || '—'}
 
-*Incidente:* `;
+*Incidente:* 
+`.trim();
         } else if (formato === 'moqsa') {
             const atrasoIda = adelantoAtrasoIDA ? ` (${adelantoAtrasoIDA})` : '';
             const atrasoVuelta = adelantoAtrasoVUELTA ? ` (${adelantoAtrasoVUELTA})` : '';
@@ -1360,20 +1360,27 @@ VUELTA:
 * *Llegada:* ${llgTermV}
 `.trim();
         } else if (formato === 'laCentralPuenteAlsina') {
+            // ✅ NUEVA EMPRESA
             plantilla = `
-*Planilla La Central de Puente Alsina S.A.*
+*Planillas: La Central de Puente Alsina S.A.*
 *Linea:* ${linea || '—'}
 *Chofer:* ${name}
+*Colectivo:* ${modelo || '—'}
 *Interno:* ${interno}
 *Ramal:* ${ramal || '—'}
 
+*HORARIOS:*
 *IDA:*
 * *Salida:* ${sdaTermI}
 * *Llegada:* ${llgTermI}
 
-*VUELTA:*
+*ESPERA* ${recesoValor}
+
+*VUELTA*
 * *Salida:* ${sdaTermV}
 * *Llegada:* ${llgTermV}
+
+*Satisfacción:* ${satisfaccion || '_________________'}
 `.trim();
         }
 
@@ -1403,8 +1410,8 @@ VUELTA:
     });
 
     window.addEventListener('load', () => {
-            solicitarPermisoNotificaciones();
-            precargarAudios();
+        solicitarPermisoNotificaciones();
+        precargarAudios();
 
         poblarEmpresas();
         const empGuardada = localStorage.getItem('formato_empresa');
@@ -1413,7 +1420,7 @@ VUELTA:
             poblarLineas(empGuardada);
             const lin = localStorage.getItem('linea_guardado');
             if (lin) document.getElementById('lineaSelect').value = lin;
-            poblarRamales(empGuardada);
+            poblarRamales(empGuardada, document.getElementById('lineaSelect').value);
             const ram = localStorage.getItem('ramal_guardado');
             if (ram) document.getElementById('ramalSelect').value = ram;
             formatActual = empGuardada;
@@ -1424,7 +1431,7 @@ VUELTA:
             aplicarCamposVisibles(empGuardada);
         } else {
             poblarLineas('');
-            poblarRamales('');
+            poblarRamales('', '');
         }
         cargarInputs();
         aplicarPreferencias();
