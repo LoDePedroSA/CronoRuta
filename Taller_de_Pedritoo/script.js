@@ -348,7 +348,7 @@ async function addModificacionRow(containerId, value, precio, activa) {
   select.addEventListener("change", () => {
     const opt = select.options[select.selectedIndex];
     const p = opt && opt.dataset.precio ? Number(opt.dataset.precio) : 0;
-    precioInput.value = isNaN(p) ? "" : p;
+    precioInput.value = isNaN(p) ? "" : (opt && opt.value ? p : "");
     recalcularTodo(containerId);
   });
 
@@ -358,16 +358,14 @@ async function addModificacionRow(containerId, value, precio, activa) {
   row.appendChild(btn);
   container.appendChild(row);
 
-  // Llenar el select con el catálogo actual
-  await llenarSelectModificaciones(select, value, precio);
+  // Llenar el select con el catálogo actual y sincronizar el precio
+  await llenarSelectModificaciones(select, value, precio, precioInput);
 
   recalcularTodo(containerId);
 }
 
-/* Llena un <select> de modificaciones con el catálogo actual.
-   - value: valor a seleccionar (opcional)
-   - precio: precio guardado para el valor si no existe en el catálogo */
-async function llenarSelectModificaciones(select, value, precio) {
+/* Llena un <select> de modificaciones con el catálogo actual y sincroniza el precio. */
+async function llenarSelectModificaciones(select, value, precio, precioInput) {
   const modificaciones = await cargarModificaciones();
 
   select.innerHTML = "";
@@ -404,10 +402,22 @@ async function llenarSelectModificaciones(select, value, precio) {
     }
     select.value = value;
   }
+
+  // Sincronizar SIEMPRE el input de precio con la opción seleccionada
+  if (precioInput) {
+    const optSel = select.options[select.selectedIndex];
+    let p = 0;
+    if (optSel && optSel.dataset.precio !== undefined && optSel.dataset.precio !== "") {
+      p = Number(optSel.dataset.precio);
+    } else if (precio != null && !isNaN(precio)) {
+      p = Number(precio);
+    }
+    if (isNaN(p)) p = 0;
+    precioInput.value = optSel && optSel.value ? p : "";
+  }
 }
 
-/* Refresca los <option> de todos los selects de modificaciones ya renderizados,
-   preservando el valor seleccionado y el precio mostrado. */
+/* Refresca los <option> y también el precio de cada fila ya renderizada. */
 async function refrescarSelectsModificaciones() {
   const containers = ["np-modificaciones", "mp-modificaciones"];
   for (const cid of containers) {
@@ -420,14 +430,7 @@ async function refrescarSelectsModificaciones() {
       if (!select) continue;
       const valorActual = select.value;
       const precioActual = precioInput ? Number(precioInput.value) || 0 : 0;
-      await llenarSelectModificaciones(select, valorActual, precioActual);
-      // Recalcular por si el precio del catálogo cambió
-      if (precioInput) {
-        const opt = select.options[select.selectedIndex];
-        if (opt && opt.dataset.precio !== undefined && opt.value) {
-          precioInput.value = Number(opt.dataset.precio) || 0;
-        }
-      }
+      await llenarSelectModificaciones(select, valorActual, precioActual, precioInput);
     }
     recalcularTodo(cid);
   }
