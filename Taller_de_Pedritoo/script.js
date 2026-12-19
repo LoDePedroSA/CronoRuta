@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    CONFIGURACIÓN FIREBASE
 ============================================================ */
 const firebaseConfig = {
@@ -93,7 +93,8 @@ function switchTab(tabId, options = {}) {
 
   currentTab = tabId;
 
-  if (tabId && tabId !== "pedido") {
+  // Guardar última pestaña (solo si es una pestaña válida)
+  if (tabId && tabId !== "pedido" && tabId !== "estadisticas") {
     localStorage.setItem("last_tab", tabId);
   }
 
@@ -119,6 +120,7 @@ function goBack() {
 }
 
 document.addEventListener("keydown", (e) => {
+  // F9: abrir/cerrar menú de comandos (solo admin)
   if (e.key === "F9") {
     e.preventDefault();
     if (isAdmin() || window.__commandMenuForceOpen) {
@@ -138,9 +140,7 @@ document.addEventListener("keydown", (e) => {
     const logoutMenu = document.getElementById("logout-menu");
     const modalCliente = document.getElementById("modal-cliente");
 
-    if (modalCliente && modalCliente.style.display !== "none" && modalCliente.style.display !== "") {
-      cerrarModalCliente(); return;
-    }
+    if (modalCliente && modalCliente.style.display === "block") { cerrarModalCliente(); return; }
     if (loginMenu.classList.contains("open")) { loginMenu.classList.remove("open"); return; }
     if (logoutMenu.classList.contains("open")) { logoutMenu.classList.remove("open"); return; }
 
@@ -236,7 +236,6 @@ async function verificarNUT(origen) {
     } else if (origen === "eliminar") {
       if (confirm("¿Seguro que querés eliminar el pedido " + nut + "?")) {
         await db.collection("ticket").doc(nut).delete();
-        cachedTickets = null;
         showToast("Pedido " + nut + " eliminado correctamente.", "success");
         document.getElementById("nut-eliminar").value = "";
       }
@@ -315,16 +314,17 @@ async function cargarModificaciones(force = false) {
 function invalidarCacheModificaciones() { cachedModificaciones = null; }
 
 /* ============================================================
-   FILAS DE MODIFICACIONES  —  PUNTO 4
-   [checkbox] [tipo] [descuento] [precio final readonly]
+   FILAS DE MODIFICACIONES (NUEVA ESTRUCTURA)
+   [checkbox] [select tipo] [descuento input] [precio final readonly] [×]
 ============================================================ */
-async function addModificacionRow(containerId, value, precioOriginal, descuento, activa) {
+async function addModificacionRow(containerId, value, precio, activa, descuento) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
   const row = document.createElement("div");
   row.className = "mod-row";
 
+  // Checkbox
   const check = document.createElement("input");
   check.type = "checkbox";
   check.className = "mod-check";
@@ -332,29 +332,42 @@ async function addModificacionRow(containerId, value, precioOriginal, descuento,
   check.checked = !!activa;
   check.addEventListener("change", () => recalcularTodo(containerId));
 
+  // Select tipo
   const select = document.createElement("select");
   select.className = "mod-select";
 
-  const descInput = document.createElement("input");
-  descInput.type = "number";
-  descInput.className = "mod-descuento";
-  descInput.min = "0";
-  descInput.step = "0.01";
-  descInput.placeholder = "Descuento";
-  descInput.value = (descuento != null && !isNaN(descuento)) ? descuento : 0;
-  descInput.addEventListener("input", () => {
-    if (descInput.value === "") descInput.value = "0";
-    let v = Number(descInput.value);
-    if (isNaN(v) || v < 0) descInput.value = "0";
+  // Precio original (oculto, guardado en data-attr)
+  const precioOriginalInput = document.createElement("input");
+  precioOriginalInput.type = "number";
+  precioOriginalInput.className = "mod-precio-original";
+  precioOriginalInput.readOnly = true;
+  precioOriginalInput.style.display = "none";
+
+  // Descuento input (editable)
+  const descuentoInput = document.createElement("input");
+  descuentoInput.type = "number";
+  descuentoInput.className = "mod-descuento";
+  descuentoInput.step = "0.01";
+  descuentoInput.min = "0";
+  descuentoInput.placeholder = "Descuento $0";
+  descuentoInput.value = descuento != null ? descuento : 0;
+  descuentoInput.title = "Descuento aplicado a esta modificación";
+  descuentoInput.addEventListener("input", () => recalcularTodo(containerId));
+  descuentoInput.addEventListener("change", () => {
+    let v = Number(descuentoInput.value);
+    if (isNaN(v) || v < 0) { descuentoInput.value = 0; }
     recalcularTodo(containerId);
   });
 
+  // Precio final (readonly)
   const precioFinalInput = document.createElement("input");
   precioFinalInput.type = "number";
   precioFinalInput.className = "mod-precio-final";
   precioFinalInput.readOnly = true;
   precioFinalInput.placeholder = "Precio final";
+  precioFinalInput.title = "Precio original - descuento";
 
+  // Botón eliminar
   const btn = document.createElement("button");
   btn.type = "button";
   btn.textContent = "×";
@@ -363,27 +376,32 @@ async function addModificacionRow(containerId, value, precioOriginal, descuento,
 
   select.addEventListener("change", () => {
     const opt = select.options[select.selectedIndex];
-    const original = opt && opt.dataset.precio ? Number(opt.dataset.precio) : 0;
-    const desc = Number(descInput.value) || 0;
-    if (precioFinalInput) {
-      precioFinalInput.value = (opt && opt.value) ? (original - desc).toFixed(2) : "";
-    }
+    const p = opt && opt.dataset.precio ? Number(opt.dataset.precio) : 0;
+    precioOriginalInput.value = isNaN(p) ? "" : (opt && opt.value ? p : "");
     recalcularTodo(containerId);
   });
 
   row.appendChild(check);
   row.appendChild(select);
-  row.appendChild(descInput);
+  row.appendChild(descuentoInput);
   row.appendChild(precioFinalInput);
+  row.appendChild(precioOriginalInput);
   row.appendChild(btn);
   container.appendChild(row);
 
-  await llenarSelectModificaciones(select, value, precioOriginal, precioFinalInput, descInput);
+  // Llenar el select con el catálogo actual
+  await llenarSelectModificaciones(select, value, precio, precioOriginalInput);
+
+  // Sincronizar descuento inicial
+  if (descuentoInput.value === "" || descuentoInput.value == null) {
+    descuentoInput.value = 0;
+  }
+
   recalcularTodo(containerId);
 }
 
-/* Llena un <select> de modificaciones y sincroniza el precio final. */
-async function llenarSelectModificaciones(select, value, precioOriginal, precioFinalInput, descInput) {
+/* Llena un <select> de modificaciones con el catálogo actual y sincroniza el precio original. */
+async function llenarSelectModificaciones(select, value, precio, precioOriginalInput) {
   const modificaciones = await cargarModificaciones();
 
   select.innerHTML = "";
@@ -415,24 +433,23 @@ async function llenarSelectModificaciones(select, value, precioOriginal, precioF
       const opt = document.createElement("option");
       opt.value = value;
       opt.textContent = value + " (guardado)";
-      opt.dataset.precio = precioOriginal || 0;
+      opt.dataset.precio = precio || 0;
       select.appendChild(opt);
     }
     select.value = value;
   }
 
-  const optSel = select.options[select.selectedIndex];
-  let original = 0;
-  if (optSel && optSel.dataset.precio !== undefined && optSel.dataset.precio !== "") {
-    original = Number(optSel.dataset.precio) || 0;
-  } else if (precioOriginal != null && !isNaN(precioOriginal)) {
-    original = Number(precioOriginal) || 0;
-  }
-  if (isNaN(original)) original = 0;
-
-  const desc = descInput ? (Number(descInput.value) || 0) : 0;
-  if (precioFinalInput) {
-    precioFinalInput.value = (optSel && optSel.value) ? (original - desc).toFixed(2) : "";
+  // Sincronizar SIEMPRE el input de precio original con la opción seleccionada
+  if (precioOriginalInput) {
+    const optSel = select.options[select.selectedIndex];
+    let p = 0;
+    if (optSel && optSel.dataset.precio !== undefined && optSel.dataset.precio !== "") {
+      p = Number(optSel.dataset.precio);
+    } else if (precio != null && !isNaN(precio)) {
+      p = Number(precio);
+    }
+    if (isNaN(p)) p = 0;
+    precioOriginalInput.value = optSel && optSel.value ? p : "";
   }
 }
 
@@ -445,12 +462,11 @@ async function refrescarSelectsModificaciones() {
     const rows = container.querySelectorAll(".mod-row");
     for (const row of rows) {
       const select = row.querySelector(".mod-select");
-      const descInput = row.querySelector(".mod-descuento");
-      const precioFinalInput = row.querySelector(".mod-precio-final");
+      const precioOriginalInput = row.querySelector(".mod-precio-original");
       if (!select) continue;
       const valorActual = select.value;
-      const descActual = descInput ? Number(descInput.value) || 0 : 0;
-      await llenarSelectModificaciones(select, valorActual, 0, precioFinalInput, descInput);
+      const precioActual = precioOriginalInput ? Number(precioOriginalInput.value) || 0 : 0;
+      await llenarSelectModificaciones(select, valorActual, precioActual, precioOriginalInput);
     }
     recalcularTodo(cid);
   }
@@ -462,19 +478,22 @@ function recolectarModificaciones(containerId) {
   rows.forEach(row => {
     const check = row.querySelector(".mod-check");
     const select = row.querySelector(".mod-select");
-    const descInput = row.querySelector(".mod-descuento");
-    const finalInput = row.querySelector(".mod-precio-final");
+    const precioOriginalInput = row.querySelector(".mod-precio-original");
+    const descuentoInput = row.querySelector(".mod-descuento");
     if (!select) return;
     const nombre = select.value;
     if (!nombre) return;
-
-    const opt = select.options[select.selectedIndex];
-    const precioOriginal = Number(opt?.dataset?.precio) || 0;
-    const descuento = Number(descInput?.value) || 0;
-    const precioFinal = Number(finalInput?.value) || (precioOriginal - descuento);
+    const precioOriginal = Number(precioOriginalInput?.value) || 0;
+    const descuento = Number(descuentoInput?.value) || 0;
+    const precioFinal = Math.max(0, precioOriginal - descuento);
     const activa = !!(check && check.checked);
-
-    mods.push({ nombre, precioOriginal, descuento, precioFinal, activa });
+    mods.push({
+      nombre,
+      precio: precioOriginal,
+      descuento: descuento,
+      precioFinal: precioFinal,
+      activa
+    });
   });
   return mods;
 }
@@ -534,7 +553,7 @@ function cargarNotasEnLista(prefijo, notas) {
 }
 
 /* ============================================================
-   RECALCULAR TODO  —  PUNTOS 5 y 6
+   RECALCULAR TODO (con nueva lógica de descuentos por mod)
 ============================================================ */
 function recalcularTodo(containerId) {
   let prefijo = null;
@@ -547,22 +566,31 @@ function recalcularTodo(containerId) {
   let activas = 0;
   let sumaPrecioOriginal = 0;
   let sumaDescuentos = 0;
+  let sumaPrecioFinal = 0;
 
   rows.forEach(row => {
     const select = row.querySelector(".mod-select");
     const check = row.querySelector(".mod-check");
-    const descInput = row.querySelector(".mod-descuento");
-    const finalInput = row.querySelector(".mod-precio-final");
-    if (!select || !select.value) return;
-
+    const precioOriginalInput = row.querySelector(".mod-precio-original");
+    const descuentoInput = row.querySelector(".mod-descuento");
+    const precioFinalInput = row.querySelector(".mod-precio-final");
+    if (!select || !select.value) {
+      if (precioFinalInput) precioFinalInput.value = "";
+      return;
+    }
     totalValidas++;
-    const opt = select.options[select.selectedIndex];
-    const original = Number(opt?.dataset?.precio) || 0;
-    const desc = Number(descInput?.value) || 0;
+    const precioOriginal = Number(precioOriginalInput?.value) || 0;
+    let descuento = Number(descuentoInput?.value) || 0;
+    if (descuento < 0) descuento = 0;
+    if (descuento > precioOriginal) descuento = precioOriginal;
+    const precioFinal = Math.max(0, precioOriginal - descuento);
 
-    sumaPrecioOriginal += original;
-    sumaDescuentos += desc;
-    if (finalInput) finalInput.value = (original - desc).toFixed(2);
+    if (precioFinalInput) precioFinalInput.value = precioFinal.toFixed(2);
+
+    sumaPrecioOriginal += precioOriginal;
+    sumaDescuentos += descuento;
+    sumaPrecioFinal += precioFinal;
+
     if (check && check.checked) activas++;
   });
 
@@ -576,15 +604,12 @@ function recalcularTodo(containerId) {
   const precioEl = document.getElementById(prefijo + "-precio");
   if (precioEl) precioEl.value = sumaPrecioOriginal.toFixed(2);
 
-  // PUNTO 6: descuento total readonly, se completa automáticamente
+  // Descuento total = suma de descuentos de cada modificación (bloqueado)
   const descEl = document.getElementById(prefijo + "-descuento");
-  if (descEl) {
-    descEl.readOnly = true;
-    descEl.value = sumaDescuentos.toFixed(2);
-  }
+  if (descEl) descEl.value = sumaDescuentos.toFixed(2);
 
   const totalEl = document.getElementById(prefijo + "-precio-total");
-  if (totalEl) totalEl.value = (sumaPrecioOriginal - sumaDescuentos).toFixed(2);
+  if (totalEl) totalEl.value = sumaPrecioFinal.toFixed(2);
 }
 
 /* ============================================================
@@ -698,8 +723,7 @@ function abrirModalCliente(contexto) {
   document.getElementById("nc-nombre").value = "";
   document.getElementById("nc-telefono").value = "";
   document.getElementById("nc-error").textContent = "";
-  const modal = document.getElementById("modal-cliente");
-  modal.style.display = "flex";
+  document.getElementById("modal-cliente").style.display = "block";
   setTimeout(() => document.getElementById("nc-nombre").focus(), 50);
 }
 
@@ -721,13 +745,8 @@ async function guardarNuevoCliente() {
     });
     invalidarCacheClientes();
 
-    if (contextoModalCliente === "nuevo") {
-      await llenarSelectClientes("np-cliente-select", ref.id);
-    } else if (contextoModalCliente === "mod") {
-      await llenarSelectClientes("mp-cliente-select", ref.id);
-    } else if (contextoModalCliente === "clientes") {
-      await listarTodosClientes();
-    }
+    const selectId = contextoModalCliente === "nuevo" ? "np-cliente-select" : "mp-cliente-select";
+    await llenarSelectClientes(selectId, ref.id);
 
     showToast("Cliente '" + nombre + "' creado.", "success");
     cerrarModalCliente();
@@ -738,7 +757,7 @@ async function guardarNuevoCliente() {
 }
 
 /* ============================================================
-   NUEVO PEDIDO  —  PUNTO 2
+   NUEVO PEDIDO
 ============================================================ */
 let reservedNUT = null;
 
@@ -759,10 +778,6 @@ async function prepararNuevoPedido() {
 
   llenarSelectClientes("np-cliente-select");
   await cargarModificaciones();
-
-  // PUNTO 2: estado de pago por defecto "No pagado"
-  const ep = document.getElementById("np-estado-pago");
-  if (ep && !ep.value) ep.value = "No pagado";
 
   if (reservedNUT) { previewEl.textContent = reservedNUT; return; }
 
@@ -794,8 +809,13 @@ async function saveNuevoPedido() {
     const mods = recolectarModificaciones("np-modificaciones");
     const notas = recolectarNotas("np");
 
-    const precio = mods.reduce((s, m) => s + m.precioOriginal, 0);
-    const descuentoTotal = mods.reduce((s, m) => s + m.descuento, 0);
+    // Precio = suma de precios originales de todas las mods
+    const precio = mods.reduce((s, m) => s + m.precio, 0);
+    // Descuento total = suma de descuentos de todas las mods
+    const descuento = mods.reduce((s, m) => s + m.descuento, 0);
+    // Total = suma de precios finales
+    const precioTotal = mods.reduce((s, m) => s + m.precioFinal, 0);
+
     const estado = document.getElementById("np-estado").value || "Solamente tomado";
 
     const data = {
@@ -807,9 +827,9 @@ async function saveNuevoPedido() {
       modificaciones: mods,
       estado,
       precio,
-      "descuento-total": descuentoTotal,
-      "precio-total": precio - descuentoTotal,
-      "estado-pago": document.getElementById("np-estado-pago").value || "No pagado",
+      "descuento-total": descuento,
+      "precio-total": precioTotal,
+      "estado-pago": document.getElementById("np-estado-pago").value,
       mod: document.getElementById("np-mod").value,
       notas: notas,
       registro: new Date().toISOString(),
@@ -819,7 +839,6 @@ async function saveNuevoPedido() {
     };
 
     await db.collection("ticket").doc(nut).set(data);
-    cachedTickets = null;
 
     const mensaje =
       "Hola " + (clienteObj.nombre || "[cliente]") + ", tu pedido ha sido *cargado* en la *web de nuestro taller*, " +
@@ -843,7 +862,7 @@ async function saveNuevoPedido() {
     addNotaRow("np");
     document.getElementById("np-mod").value = "";
     document.getElementById("np-estado-pago").value = "No pagado";
-    document.getElementById("np-descuento").value = "0";
+    document.getElementById("np-descuento").value = "";
     document.getElementById("np-precio").value = "";
     document.getElementById("np-precio-total").value = "";
     document.getElementById("np-imagenes-referencia").value = "";
@@ -871,8 +890,9 @@ async function loadModPedido(nut, data) {
   document.getElementById("mp-mod").value = data.mod || "";
   document.getElementById("mp-imagenes-referencia").value = data["imagenes-referencia"] || "";
   document.getElementById("mp-imagenes-terminado").value = data["imagenes-terminado"] || "";
-  document.getElementById("mp-estado-pago").value = data["estado-pago"] || "No pagado";
+  document.getElementById("mp-estado-pago").value = data["estado-pago"] || "";
 
+  // Notas: array nuevo o string viejo
   let notasArr = [];
   if (Array.isArray(data.notas)) {
     notasArr = data.notas;
@@ -889,28 +909,26 @@ async function loadModPedido(nut, data) {
 
   let modsGuardadas = Array.isArray(data.modificaciones) ? data.modificaciones : [];
 
-  // retrocompatibilidad: {nombre, precio} viejo -> precioOriginal, descuento 0
-  modsGuardadas = modsGuardadas.map(m => ({
-    nombre: m.nombre || "",
-    precioOriginal: m.precioOriginal != null ? Number(m.precioOriginal) : (Number(m.precio) || 0),
-    descuento: Number(m.descuento) || 0,
-    activa: !!m.activa
-  }));
-
   if (modsGuardadas.length === 0 && data["cosas-pedido"]) {
     const cosas = String(data["cosas-pedido"]).split("</>").map(s => s.trim()).filter(s => s);
     const completadas = Array.isArray(data["cosas-completadas"]) ? data["cosas-completadas"] : [];
     modsGuardadas = cosas.map((c, i) => ({
-      nombre: c, precioOriginal: 0, descuento: 0, activa: !!completadas[i]
+      nombre: c, precio: 0, activa: !!completadas[i]
     }));
   }
 
   if (modsGuardadas.length === 0) {
-    modsGuardadas = [{ nombre: "", precioOriginal: 0, descuento: 0, activa: false }];
+    modsGuardadas = [{ nombre: "", precio: 0, activa: false, descuento: 0 }];
   }
 
   for (const m of modsGuardadas) {
-    await addModificacionRow("mp-modificaciones", m.nombre || "", m.precioOriginal || 0, m.descuento || 0, !!m.activa);
+    await addModificacionRow(
+      "mp-modificaciones",
+      m.nombre || "",
+      m.precio || 0,
+      !!m.activa,
+      m.descuento != null ? m.descuento : 0
+    );
   }
 
   recalcularTodo("mp-modificaciones");
@@ -932,8 +950,10 @@ async function updatePedido() {
     const mods = recolectarModificaciones("mp-modificaciones");
     const notas = recolectarNotas("mp");
 
-    const precio = mods.reduce((s, m) => s + m.precioOriginal, 0);
-    const descuentoTotal = mods.reduce((s, m) => s + m.descuento, 0);
+    const precio = mods.reduce((s, m) => s + m.precio, 0);
+    const descuento = mods.reduce((s, m) => s + m.descuento, 0);
+    const precioTotal = mods.reduce((s, m) => s + m.precioFinal, 0);
+
     const estado = document.getElementById("mp-estado").value || "Solamente tomado";
 
     await db.collection("ticket").doc(nut).update({
@@ -946,9 +966,9 @@ async function updatePedido() {
       "cosas-completadas": firebase.firestore.FieldValue.delete(),
       estado,
       precio,
-      "descuento-total": descuentoTotal,
-      "precio-total": precio - descuentoTotal,
-      "estado-pago": document.getElementById("mp-estado-pago").value || "No pagado",
+      "descuento-total": descuento,
+      "precio-total": precioTotal,
+      "estado-pago": document.getElementById("mp-estado-pago").value,
       mod: document.getElementById("mp-mod").value,
       notas: notas,
       "imagenes-referencia": document.getElementById("mp-imagenes-referencia").value,
@@ -1008,9 +1028,7 @@ function iniciarAutoRefresh(nut) {
       if (activeEl !== modEl) modEl.value = data.mod || "";
       document.getElementById("mp-imagenes-referencia").value = data["imagenes-referencia"] || "";
       document.getElementById("mp-imagenes-terminado").value = data["imagenes-terminado"] || "";
-      if (activeEl !== document.getElementById("mp-estado-pago")) {
-        document.getElementById("mp-estado-pago").value = data["estado-pago"] || "No pagado";
-      }
+      document.getElementById("mp-estado-pago").value = data["estado-pago"] || "";
     } catch (e) {
       // silencioso
     }
@@ -1231,13 +1249,8 @@ async function abrirTicketDesdeFiltro(nutEncoded) {
 }
 
 /* ============================================================
-   LISTADO / PERFIL DE CLIENTES  —  PUNTO 8
+   LISTADO / PERFIL DE CLIENTES
 ============================================================ */
-function abrirClientesCargados() {
-  switchTab("clientes-pag");
-  listarTodosClientes();
-}
-
 async function listarTodosClientes() {
   document.getElementById("clientes-error").textContent = "";
   document.getElementById("clientes-resultados").innerHTML = '<div class="filtros-vacio">Cargando...</div>';
@@ -1348,131 +1361,6 @@ async function abrirPerfilCliente(idEncoded) {
 }
 
 /* ============================================================
-   ESTADÍSTICAS  —  PUNTOS 9, 10 y 11
-============================================================ */
-let estadisticasData = null;
-let estadisticasMesOffset = 0;
-
-function abrirEstadisticas() {
-  switchTab("estadisticas");
-  cargarEstadisticas();
-}
-
-async function cargarEstadisticas() {
-  try {
-    const tickets = await cargarTickets(true);
-
-    let dineroTotal = 0;
-    const freqMods = {};
-    const porMes = {};
-
-    tickets.forEach(t => {
-      // 1) Total a pagar
-      dineroTotal += Number(t["precio-total"]) || 0;
-
-      // 2) modificaciones de cada pedido
-      const mods = Array.isArray(t.modificaciones) ? t.modificaciones : [];
-      mods.forEach(m => {
-        const nombre = m.nombre || "(sin nombre)";
-        let fin = 0;
-        if (m.precioFinal != null) fin = Number(m.precioFinal) || 0;
-        else {
-          const orig = m.precioOriginal != null ? Number(m.precioOriginal) : (Number(m.precio) || 0);
-          const desc = Number(m.descuento) || 0;
-          fin = orig - desc;
-        }
-        if (!freqMods[nombre]) freqMods[nombre] = { veces: 0, ingreso: 0 };
-        freqMods[nombre].veces++;
-        freqMods[nombre].ingreso += fin || 0;
-      });
-
-      // 3) pedidos por mes
-      const fecha = t.registro ? new Date(t.registro) : null;
-      if (fecha && !isNaN(fecha.getTime())) {
-        const key = fecha.getFullYear() + "-" + String(fecha.getMonth() + 1).padStart(2, "0");
-        porMes[key] = (porMes[key] || 0) + 1;
-      }
-    });
-
-    estadisticasData = { dineroTotal, freqMods, porMes, totalPedidos: tickets.length };
-    estadisticasMesOffset = 0;
-    renderEstadisticas();
-  } catch (e) {
-    console.error(e);
-    showToast("Error al cargar estadísticas: " + e.message, "error");
-  }
-}
-
-function cambiarMesEstadisticas(dir) {
-  if (!estadisticasData) return;
-  estadisticasMesOffset += dir;
-  renderEstadisticas();
-}
-
-function renderEstadisticas() {
-  if (!estadisticasData) return;
-  const { dineroTotal, freqMods, porMes, totalPedidos } = estadisticasData;
-
-  // --- Tabla 1: pedidos por mes (ventana de 6 meses) ---
-  const base = new Date();
-  base.setDate(1);
-  base.setMonth(base.getMonth() + estadisticasMesOffset);
-
-  const meses = [];
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
-    meses.push(d);
-  }
-
-  const label = base.toLocaleDateString("es-AR", { month: "long", year: "numeric" });
-  document.getElementById("est-mes-label").textContent = label;
-
-  const counts = meses.map(d => {
-    const k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
-    return porMes[k] || 0;
-  });
-  const maxCount = Math.max(1, ...counts);
-
-  let graficoHtml = '<div class="grafico-barras">';
-  let tbody1 = "";
-  meses.forEach((d, idx) => {
-    const count = counts[idx];
-    const h = Math.round((count / maxCount) * 100);
-    const lbl = d.toLocaleDateString("es-AR", { month: "short" });
-    graficoHtml +=
-      '<div class="barra-wrap">' +
-        '<span class="barra-valor">' + count + '</span>' +
-        '<div class="barra" style="height:' + h + '%"></div>' +
-        '<span class="barra-label">' + escapeHtml(lbl) + '</span>' +
-      '</div>';
-    tbody1 += '<tr><td>' + escapeHtml(d.toLocaleDateString("es-AR", { month: "long", year: "numeric" })) +
-              '</td><td class="num">' + count + '</td></tr>';
-  });
-  graficoHtml += '</div>';
-
-  document.getElementById("est-grafico-pedidos").innerHTML = graficoHtml;
-  document.querySelector("#est-tabla-pedidos tbody").innerHTML = tbody1;
-
-  // --- Tabla 2: dinero ---
-  document.querySelector("#est-tabla-dinero tbody").innerHTML =
-    '<tr><td>Total de pedidos cargados</td><td class="num">' + totalPedidos + '</td></tr>' +
-    '<tr><td>Dinero total ganado</td><td class="num">$' + formatMoney(dineroTotal) + '</td></tr>';
-
-  // --- Tabla 3: modificaciones ordenadas por frecuencia desc ---
-  const modsArr = Object.entries(freqMods).map(([nombre, v]) => ({ nombre, ...v }));
-  modsArr.sort((a, b) => b.veces - a.veces || a.nombre.localeCompare(b.nombre));
-
-  const tbody3 = modsArr.length
-    ? modsArr.map(m =>
-        '<tr><td>' + escapeHtml(m.nombre) + '</td><td class="num">' + m.veces +
-        '</td><td class="num">$' + formatMoney(m.ingreso) + '</td></tr>'
-      ).join("")
-    : '<tr><td colspan="3" style="text-align:center;color:#889;font-style:italic;">Todavía no hay modificaciones registradas.</td></tr>';
-
-  document.querySelector("#est-tabla-mods tbody").innerHTML = tbody3;
-}
-
-/* ============================================================
    VISTA PÚBLICA DEL PEDIDO
 ============================================================ */
 async function loadPedidoTab(nut) {
@@ -1511,21 +1399,18 @@ function renderPedido(data) {
   if (mods.length === 0 && data["cosas-pedido"]) {
     const cosas = String(data["cosas-pedido"]).split("</>").map(s => s.trim()).filter(s => s);
     const completadas = Array.isArray(data["cosas-completadas"]) ? data["cosas-completadas"] : [];
-    mods = cosas.map((c, i) => ({ nombre: c, precioOriginal: 0, descuento: 0, activa: !!completadas[i] }));
+    mods = cosas.map((c, i) => ({ nombre: c, precio: 0, activa: !!completadas[i] }));
   }
 
   const modsHtml = mods.length
     ? mods.map(m => {
         const marca = m.activa ? "✅ " : "☐ ";
-        const orig = m.precioOriginal != null ? Number(m.precioOriginal) : (Number(m.precio) || 0);
-        const desc = Number(m.descuento) || 0;
-        const fin = m.precioFinal != null ? Number(m.precioFinal) : (orig - desc);
-
         let extra = "";
-        if (orig) extra += " — $" + formatMoney(orig);
-        if (desc) extra += " (desc. $" + formatMoney(desc) + ")";
-        if (orig || desc) extra += " → $" + formatMoney(fin);
-
+        if (m.precio) extra += " — $" + formatMoney(m.precio);
+        if (m.descuento) extra += " (desc. $" + formatMoney(m.descuento) + ")";
+        if (m.precioFinal != null && m.precioFinal !== m.precio) {
+          extra += " → $" + formatMoney(m.precioFinal);
+        }
         return "<li>" + marca + escapeHtml(m.nombre) + extra + "</li>";
       }).join("")
     : "<li>-</li>";
@@ -1564,6 +1449,170 @@ function renderPedido(data) {
       '<strong>Fotos de referencia:</strong><div class="readonly-field readonly-field-block">' + imagenesRefHtml + '</div><hr class="mini">' +
       '<strong>Fotos del pedido terminado:</strong><div class="readonly-field readonly-field-block">' + imagenesTermHtml + '</div>' +
     '</div>';
+}
+
+/* ============================================================
+   ESTADÍSTICAS
+============================================================ */
+let estadisticasMesActual = null; // { year, month }
+
+function abrirEstadisticas() {
+  const now = new Date();
+  estadisticasMesActual = { year: now.getFullYear(), month: now.getMonth() };
+  switchTab("estadisticas");
+  cargarEstadisticas();
+}
+
+function mesAnterior() {
+  if (!estadisticasMesActual) return;
+  let { year, month } = estadisticasMesActual;
+  month--;
+  if (month < 0) { month = 11; year--; }
+  estadisticasMesActual = { year, month };
+  cargarEstadisticas();
+}
+
+function mesSiguiente() {
+  if (!estadisticasMesActual) return;
+  let { year, month } = estadisticasMesActual;
+  month++;
+  if (month > 11) { month = 0; year++; }
+  estadisticasMesActual = { year, month };
+  cargarEstadisticas();
+}
+
+const MESES_NOMBRES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+];
+
+async function cargarEstadisticas() {
+  const labelEl = document.getElementById("estadisticas-mes-label");
+  const pedidosMesEl = document.getElementById("estadisticas-pedidos-mes");
+  const dineroEl = document.getElementById("estadisticas-dinero");
+  const modsEl = document.getElementById("estadisticas-modificaciones");
+
+  if (!estadisticasMesActual) {
+    const now = new Date();
+    estadisticasMesActual = { year: now.getFullYear(), month: now.getMonth() };
+  }
+
+  const { year, month } = estadisticasMesActual;
+  if (labelEl) labelEl.textContent = MESES_NOMBRES[month] + " " + year;
+
+  pedidosMesEl.innerHTML = '<div class="filtros-vacio">Cargando...</div>';
+  dineroEl.innerHTML = '<div class="filtros-vacio">Cargando...</div>';
+  modsEl.innerHTML = '<div class="filtros-vacio">Cargando...</div>';
+
+  try {
+    const tickets = await cargarTickets(true);
+
+    /* ---------- 1. Pedidos por mes (del mes seleccionado) ---------- */
+    const pedidosDelMes = tickets.filter(t => {
+      if (!t.registro) return false;
+      const d = new Date(t.registro);
+      return d.getFullYear() === year && d.getMonth() === month;
+    });
+
+    // Agrupar por día del mes
+    const diasEnMes = new Date(year, month + 1, 0).getDate();
+    const porDia = new Array(diasEnMes).fill(0);
+    pedidosDelMes.forEach(t => {
+      const d = new Date(t.registro);
+      const dia = d.getDate();
+      if (dia >= 1 && dia <= diasEnMes) porDia[dia - 1]++;
+    });
+
+    renderGraficoPedidosMes(porDia, diasEnMes, pedidosDelMes.length);
+
+    /* ---------- 2. Dinero ganado (total y por mes) ---------- */
+    let totalDinero = 0;
+    let dineroMes = 0;
+    pedidosDelMes.forEach(t => {
+      const v = Number(t["precio-total"]) || 0;
+      totalDinero += v;
+      dineroMes += v;
+    });
+    // totalDinero de todos los pedidos
+    let totalGlobal = 0;
+    tickets.forEach(t => { totalGlobal += Number(t["precio-total"]) || 0; });
+
+    renderDineroEstadisticas(dineroMes, totalGlobal, pedidosDelMes.length);
+
+    /* ---------- 3. Modificaciones más realizadas ---------- */
+    const conteoMods = {};
+    tickets.forEach(t => {
+      const mods = Array.isArray(t.modificaciones) ? t.modificaciones : [];
+      mods.forEach(m => {
+        if (!m.nombre) return;
+        conteoMods[m.nombre] = (conteoMods[m.nombre] || 0) + 1;
+      });
+    });
+    const modsOrdenadas = Object.entries(conteoMods)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 15);
+
+    renderModificacionesEstadisticas(modsOrdenadas);
+
+  } catch (e) {
+    console.error(e);
+    pedidosMesEl.innerHTML = '<div class="filtros-vacio">Error: ' + escapeHtml(e.message) + '</div>';
+    dineroEl.innerHTML = '<div class="filtros-vacio">Error: ' + escapeHtml(e.message) + '</div>';
+    modsEl.innerHTML = '<div class="filtros-vacio">Error: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+function renderGraficoPedidosMes(porDia, diasEnMes, totalMes) {
+  const el = document.getElementById("estadisticas-pedidos-mes");
+  const max = Math.max(1, ...porDia);
+
+  let html = '<div class="stat-resumen">Total de pedidos en el mes: <strong>' + totalMes + '</strong></div>';
+  html += '<div class="grafico-barras">';
+  for (let i = 0; i < diasEnMes; i++) {
+    const valor = porDia[i];
+    const altura = Math.round((valor / max) * 140);
+    html +=
+      '<div class="grafico-barra-col" title="Día ' + (i + 1) + ': ' + valor + ' pedidos">' +
+        '<div class="grafico-barra-valor">' + (valor > 0 ? valor : "") + '</div>' +
+        '<div class="grafico-barra" style="height:' + altura + 'px;"></div>' +
+        '<div class="grafico-barra-dia">' + (i + 1) + '</div>' +
+      '</div>';
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function renderDineroEstadisticas(dineroMes, totalGlobal, pedidosMes) {
+  const el = document.getElementById("estadisticas-dinero");
+  let html = '<div class="stat-resumen">';
+  html += '<p><strong>Ganancia del mes seleccionado:</strong> $' + formatMoney(dineroMes) + '</p>';
+  html += '<p><strong>Pedidos en el mes:</strong> ' + pedidosMes + '</p>';
+  html += '<p><strong>Ganancia total histórica:</strong> $' + formatMoney(totalGlobal) + '</p>';
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function renderModificacionesEstadisticas(modsOrdenadas) {
+  const el = document.getElementById("estadisticas-modificaciones");
+  if (modsOrdenadas.length === 0) {
+    el.innerHTML = '<div class="filtros-vacio">Todavía no hay modificaciones registradas.</div>';
+    return;
+  }
+  const max = modsOrdenadas[0][1];
+  let html = '<div class="grafico-barras-horiz">';
+  modsOrdenadas.forEach(([nombre, count]) => {
+    const porcentaje = Math.round((count / max) * 100);
+    html +=
+      '<div class="grafico-barra-horiz-row">' +
+        '<div class="grafico-barra-horiz-label">' + escapeHtml(nombre) + '</div>' +
+        '<div class="grafico-barra-horiz-track">' +
+          '<div class="grafico-barra-horiz-fill" style="width:' + porcentaje + '%"></div>' +
+        '</div>' +
+        '<div class="grafico-barra-horiz-value">' + count + '</div>' +
+      '</div>';
+  });
+  html += '</div>';
+  el.innerHTML = html;
 }
 
 /* ============================================================
@@ -1607,7 +1656,7 @@ function dismissWelcome() {
 }
 
 /* ============================================================
-   SISTEMA DE COMANDOS (F9)  —  PUNTO 3
+   SISTEMA DE COMANDOS (F9)
 ============================================================ */
 const COMMANDS = [
   {
@@ -1702,25 +1751,6 @@ const COMMANDS = [
 
 let commandSelectedIndex = -1;
 let commandFiltered = [];
-
-/* PUNTO 3: overlay de carga con spinner y color según comando */
-function showCommandLoading(text, variant) {
-  const existing = document.getElementById("command-loading-overlay");
-  if (existing) existing.remove();
-
-  const el = document.createElement("div");
-  el.id = "command-loading-overlay";
-  el.className = "command-loading variant-" + (variant || "info");
-  el.innerHTML =
-    '<div class="spinner"></div>' +
-    '<div class="loading-text">' + escapeHtml(text || "Ejecutando...") + '</div>';
-  document.body.appendChild(el);
-}
-
-function hideCommandLoading() {
-  const el = document.getElementById("command-loading-overlay");
-  if (el) el.remove();
-}
 
 function toggleCommandMenu() {
   const overlay = document.getElementById("command-overlay");
@@ -1824,7 +1854,19 @@ function updateCommandSelection(dir) {
   renderCommandSuggestions(document.getElementById("command-input").value);
 }
 
-/* PUNTO 3: animación de carga distinta por comando */
+/* Animación de carga al ejecutar un comando */
+function mostrarCargaComando(texto) {
+  const el = document.getElementById("command-loading");
+  const txt = document.getElementById("command-loading-text");
+  if (txt) txt.textContent = texto || "Ejecutando comando...";
+  if (el) el.classList.add("open");
+}
+
+function ocultarCargaComando() {
+  const el = document.getElementById("command-loading");
+  if (el) el.classList.remove("open");
+}
+
 async function executeCommand(raw) {
   const input = (raw || "").trim();
   if (!input) return;
@@ -1845,31 +1887,17 @@ async function executeCommand(raw) {
     return;
   }
 
-  const variantMap = {
-    "/refreshdatabase": "success",
-    "/delate": "danger",
-    "/goto": "info",
-    "/admin": "warning",
-    "/pedido": "info",
-    "/uploaddatabase": "success"
-  };
-  const variant = variantMap[cmdName] || "info";
-
-  showCommandLoading("Ejecutando " + cmd.name + "...", variant);
-  const t0 = Date.now();
+  // Animación de carga
+  closeCommandMenu();
+  mostrarCargaComando("Ejecutando " + cmd.name + "...");
 
   try {
     await cmd.execute(args);
-    const elapsed = Date.now() - t0;
-    if (elapsed < 700) {
-      await new Promise(r => setTimeout(r, 700 - elapsed));
-    }
-    hideCommandLoading();
-    closeCommandMenu();
   } catch (e) {
-    hideCommandLoading();
     console.error(e);
     showToast("Error ejecutando comando: " + (e.message || e), "error");
+  } finally {
+    ocultarCargaComando();
   }
 }
 
@@ -1949,6 +1977,10 @@ function init() {
   if (!document.querySelector("#np-notas-lista .nota-row")) {
     addNotaRow("np");
   }
+
+  // Estado de pago por defecto en nuevo pedido
+  const npEstadoPago = document.getElementById("np-estado-pago");
+  if (npEstadoPago && !npEstadoPago.value) npEstadoPago.value = "No pagado";
 
   const search = window.location.search;
   let nutParam = "";

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -62,16 +62,12 @@
       <p>Haz clic para acceder al buscador y a los filtros de pedidos.</p>
     </div>
 
-    <!-- NUEVO 8: Ver clientes cargados -->
-    <div id="clientes-acceso" class="recuadro clickable admin-only" style="display:none;"
-         onclick="abrirClientesCargados()">
+    <div id="clientes-acceso" class="recuadro clickable admin-only" style="display:none;" onclick="switchTab('clientes-pag')">
       <h3>Ver clientes cargados</h3>
       <p>Podrás ver a los clientes cargados para ver su historial y también podrás cargar nuevos clientes.</p>
     </div>
 
-    <!-- NUEVO 9: Ver estadísticas -->
-    <div id="estadisticas-acceso" class="recuadro clickable admin-only" style="display:none;"
-         onclick="abrirEstadisticas()">
+    <div id="estadisticas-acceso" class="recuadro clickable admin-only" style="display:none;" onclick="abrirEstadisticas()">
       <h3>Ver estadísticas</h3>
       <p>Podrás ver las estadísticas del taller.</p>
     </div>
@@ -97,77 +93,78 @@
         </select>
         <button class="primary" type="button" onclick="abrirModalCliente('nuevo')">+ Nuevo cliente</button>
       </div>
+      <p class="field-hint">¿No aparece el cliente? Creá un perfil nuevo con el botón de arriba.</p>
+      <hr class="mini">
+
+      <strong>Personal que está atendiendo tu pedido:</strong>
+      <input type="text" id="np-personal" value="Pedritoo" readonly>
       <hr class="mini">
 
       <strong>Modificaciones del pedido:</strong>
       <div id="np-modificaciones"></div>
-      <button class="primary" type="button" onclick="addModificacionRow('np-modificaciones')">+ Agregar modificación</button>
+      <button class="primary" onclick="addModificacionRow('np-modificaciones')">+ Agregar modificación</button>
+      <p class="field-hint">Marcá el casillero de las modificaciones activas para calcular el estado. El <strong>Precio del Pedido</strong> suma todas las modificaciones agregadas (marcadas o no).</p>
       <hr class="mini">
 
-      <strong>Modelo:</strong>
-      <input type="text" id="np-mod" placeholder="Modelo del pedido">
+      <strong>Estado del pedido (automático):</strong>
+      <input type="text" id="np-estado" readonly value="Solamente tomado">
       <hr class="mini">
 
-      <strong>Estado:</strong>
-      <select id="np-estado">
-        <option value="Solamente tomado">Solamente tomado</option>
-        <option value="En proceso">En proceso</option>
-        <option value="Terminado">Terminado</option>
-      </select>
+      <strong>Precio del Pedido (suma de TODAS las modificaciones):</strong>
+      <input type="number" id="np-precio" step="0.01" readonly>
+      <hr class="mini">
+
+      <strong>Descuentos aplicados en total (automático):</strong>
+      <input type="number" id="np-descuento" step="0.01" min="0" readonly>
+      <hr class="mini">
+
+      <strong>Total a pagar (calculado automáticamente):</strong>
+      <input type="number" id="np-precio-total" readonly>
       <hr class="mini">
 
       <strong>Estado del pago:</strong>
       <select id="np-estado-pago">
-        <option value="No pagado" selected>No pagado</option>
+        <option value="">-- Seleccionar --</option>
         <option value="Pagado">Pagado</option>
+        <option value="No pagado" selected>No pagado</option>
       </select>
       <hr class="mini">
 
-      <strong>Precio del pedido:</strong>
-      <input type="number" id="np-precio" readonly placeholder="0">
+      <strong>Modelo del Pedido:</strong>
+      <input type="text" id="np-mod">
       <hr class="mini">
 
-      <strong>Descuentos aplicados en total:</strong>
-      <input type="number" id="np-descuento" readonly placeholder="0" value="0">
-      <hr class="mini">
-
-      <strong>Total a pagar:</strong>
-      <input type="number" id="np-precio-total" readonly placeholder="0">
-      <hr class="mini">
-
-      <strong>Notas extras:</strong>
+      <strong>Notas extras (una por línea):</strong>
       <div id="np-notas-lista"></div>
       <button class="primary" type="button" onclick="addNotaRow('np')">+ Agregar nota</button>
       <hr class="mini">
 
-      <strong>Imágenes de referencia (URLs separadas por coma):</strong>
-      <input type="text" id="np-imagenes-referencia" placeholder="https://...">
+      <strong>Fotos de referencia (URLs separadas por coma y espacio):</strong>
+      <textarea id="np-imagenes-referencia" rows="3" placeholder="https://ejemplo.com/img1.png, https://ejemplo.com/img2.png"></textarea>
       <hr class="mini">
 
-      <strong>Imágenes del pedido terminado (URLs separadas por coma):</strong>
-      <input type="text" id="np-imagenes-terminado" placeholder="https://...">
+      <strong>Fotos del pedido terminado (URLs separadas por coma y espacio):</strong>
+      <textarea id="np-imagenes-terminado" rows="3" placeholder="https://ejemplo.com/final1.png, https://ejemplo.com/final2.png"></textarea>
+      <hr class="mini">
 
-      <div class="btn-row" style="margin-top:18px;">
-        <button class="primary" type="button" onclick="saveNuevoPedido()">Guardar pedido</button>
-      </div>
+      <button class="primary" onclick="saveNuevoPedido()">Guardar Pedido</button>
     </div>
   </section>
 
   <!-- ================== MODIFICAR PEDIDO ================== -->
   <section id="mod-pedido-pag" class="tab-section admin-only" style="display:none;">
-    <button class="back-btn" onclick="switchTab('inicio')">← Volver al inicio</button>
+    <div class="btn-row" style="margin-bottom:18px;">
+      <button class="back-btn" style="margin:0;" onclick="goBack()">← Volver atrás</button>
+      <button class="back-btn" style="margin:0;" onclick="switchTab('inicio', {force:true})">🏠 Ir al inicio</button>
+    </div>
     <h2>Modificar Pedido</h2>
 
     <div class="recuadro">
-      <strong>NUT:</strong>
+      <strong>NUT del Pedido:</strong>
       <input type="text" id="mp-nut" readonly>
       <hr class="mini">
 
-      <strong>Personal:</strong>
-      <input type="text" id="mp-personal" readonly>
-      <hr class="mini">
-
-      <strong>Cliente:</strong>
+      <strong>Cliente que hizo el pedido:</strong>
       <div class="buscador-fila">
         <select id="mp-cliente-select">
           <option value="">-- Seleccionar cliente --</option>
@@ -176,86 +173,90 @@
       </div>
       <hr class="mini">
 
+      <strong>Personal que está atendiendo tu pedido:</strong>
+      <input type="text" id="mp-personal" value="Pedritoo" readonly>
+      <hr class="mini">
+
       <strong>Modificaciones del pedido:</strong>
       <div id="mp-modificaciones"></div>
-      <button class="primary" type="button" onclick="addModificacionRow('mp-modificaciones')">+ Agregar modificación</button>
+      <button class="primary" onclick="addModificacionRow('mp-modificaciones')">+ Agregar modificación</button>
+      <p class="field-hint">Marcá el casillero de las modificaciones activas para calcular el estado. El <strong>Precio del Pedido</strong> suma todas las modificaciones agregadas (marcadas o no).</p>
       <hr class="mini">
 
-      <strong>Modelo:</strong>
-      <input type="text" id="mp-mod" placeholder="Modelo del pedido">
+      <strong>Estado del pedido (automático):</strong>
+      <input type="text" id="mp-estado" readonly value="Solamente tomado">
       <hr class="mini">
 
-      <strong>Estado:</strong>
-      <select id="mp-estado">
-        <option value="Solamente tomado">Solamente tomado</option>
-        <option value="En proceso">En proceso</option>
-        <option value="Terminado">Terminado</option>
-      </select>
+      <strong>Precio del Pedido (suma de TODAS las modificaciones):</strong>
+      <input type="number" id="mp-precio" step="0.01" readonly>
+      <hr class="mini">
+
+      <strong>Descuentos aplicados en total (automático):</strong>
+      <input type="number" id="mp-descuento" step="0.01" min="0" readonly>
+      <hr class="mini">
+
+      <strong>Total a pagar (calculado automáticamente):</strong>
+      <input type="number" id="mp-precio-total" readonly>
       <hr class="mini">
 
       <strong>Estado del pago:</strong>
       <select id="mp-estado-pago">
-        <option value="No pagado">No pagado</option>
+        <option value="">-- Seleccionar --</option>
         <option value="Pagado">Pagado</option>
+        <option value="No pagado">No pagado</option>
       </select>
       <hr class="mini">
 
-      <strong>Precio del pedido:</strong>
-      <input type="number" id="mp-precio" readonly placeholder="0">
+      <strong>Modelo del Pedido:</strong>
+      <input type="text" id="mp-mod">
       <hr class="mini">
 
-      <strong>Descuentos aplicados en total:</strong>
-      <input type="number" id="mp-descuento" readonly placeholder="0" value="0">
-      <hr class="mini">
-
-      <strong>Total a pagar:</strong>
-      <input type="number" id="mp-precio-total" readonly placeholder="0">
-      <hr class="mini">
-
-      <strong>Notas extras:</strong>
+      <strong>Notas extras (una por línea):</strong>
       <div id="mp-notas-lista"></div>
       <button class="primary" type="button" onclick="addNotaRow('mp')">+ Agregar nota</button>
       <hr class="mini">
 
-      <strong>Imágenes de referencia (URLs separadas por coma):</strong>
-      <input type="text" id="mp-imagenes-referencia" placeholder="https://...">
+      <strong>Fotos de referencia (URLs separadas por coma y espacio):</strong>
+      <textarea id="mp-imagenes-referencia" rows="3" placeholder="https://ejemplo.com/img1.png, https://ejemplo.com/img2.png"></textarea>
       <hr class="mini">
 
-      <strong>Imágenes del pedido terminado (URLs separadas por coma):</strong>
-      <input type="text" id="mp-imagenes-terminado" placeholder="https://...">
+      <strong>Fotos del pedido terminado (URLs separadas por coma y espacio):</strong>
+      <textarea id="mp-imagenes-terminado" rows="3" placeholder="https://ejemplo.com/final1.png, https://ejemplo.com/final2.png"></textarea>
+      <hr class="mini">
 
-      <div class="btn-row" style="margin-top:18px;">
-        <button class="primary" type="button" onclick="updatePedido()">Guardar cambios</button>
-      </div>
+      <button class="primary" onclick="updatePedido()">Actualizar Pedido</button>
     </div>
   </section>
 
-  <!-- ================== FILTROS / BUSCADOR ================== -->
+  <!-- ================== FILTROS ================== -->
   <section id="filtros-pag" class="tab-section admin-only" style="display:none;">
     <button class="back-btn" onclick="switchTab('inicio')">← Volver al inicio</button>
     <h2>Buscar Pedidos</h2>
 
     <div class="recuadro">
-      <strong>Buscador:</strong>
+      <strong>Buscador avanzado:</strong>
       <div class="buscador-fila">
-        <input type="text" id="buscador-input" placeholder="Escribí el término a buscar...">
+        <input type="text" id="buscador-input" placeholder="Escribí para buscar...">
         <select id="buscador-tipo">
           <option value="telefono">Número de Teléfono</option>
           <option value="cliente">Nombre de la persona</option>
           <option value="mod">Modelo</option>
         </select>
-        <button class="primary" type="button" onclick="ejecutarBusqueda()">Buscar</button>
-        <button class="primary" type="button" onclick="limpiarBusqueda()">Limpiar</button>
+      </div>
+      <div class="filtros-botones" style="margin-top:12px;">
+        <button class="primary" onclick="ejecutarBusqueda()">🔍 Buscar</button>
+        <button class="primary" onclick="limpiarBusqueda()">✖ Limpiar</button>
       </div>
       <div class="error-msg" id="filtros-error"></div>
-      <hr class="mini">
+    </div>
 
+    <div class="recuadro">
       <strong>Filtros rápidos:</strong>
       <div class="filtros-botones">
-        <button class="primary" id="filtro-todos" type="button" onclick="aplicarFiltro('todos')">Todos</button>
-        <button class="primary" id="filtro-terminados" type="button" onclick="aplicarFiltro('terminados')">Terminados</button>
-        <button class="primary" id="filtro-sin-pagar" type="button" onclick="aplicarFiltro('sin-pagar')">Sin pagar</button>
-        <button class="primary" id="filtro-sin-terminar" type="button" onclick="aplicarFiltro('sin-terminar')">Sin terminar</button>
+        <button class="primary" id="filtro-todos" onclick="aplicarFiltro('todos')">📋 Todos los pedidos</button>
+        <button class="primary" id="filtro-terminados" onclick="aplicarFiltro('terminados')">✅ Pedidos Terminados</button>
+        <button class="primary" id="filtro-sin-pagar" onclick="aplicarFiltro('sin-pagar')">💸 Pedidos sin pagar</button>
+        <button class="primary" id="filtro-sin-terminar" onclick="aplicarFiltro('sin-terminar')">⏳ Pedidos sin terminar</button>
       </div>
     </div>
 
@@ -271,9 +272,10 @@
       <strong>Buscar cliente por nombre:</strong>
       <div class="buscador-fila">
         <input type="text" id="buscador-cliente-input" placeholder="Escribí el nombre...">
-        <button class="primary" type="button" onclick="buscarClientes()">Buscar</button>
-        <button class="primary" type="button" onclick="listarTodosClientes()">Ver todos</button>
-        <button class="primary" type="button" onclick="abrirModalCliente('nuevo')">+ Nuevo cliente</button>
+      </div>
+      <div class="filtros-botones" style="margin-top:12px;">
+        <button class="primary" onclick="buscarClientes()">🔍 Buscar</button>
+        <button class="primary" onclick="listarTodosClientes()">📋 Listar todos</button>
       </div>
       <div class="error-msg" id="clientes-error"></div>
     </div>
@@ -281,110 +283,105 @@
     <div id="clientes-resultados"></div>
   </section>
 
-  <!-- ================== PERFIL DE CLIENTE ================== -->
+  <!-- ================== PERFIL DEL CLIENTE ================== -->
   <section id="cliente-pag" class="tab-section admin-only" style="display:none;">
     <button class="back-btn" onclick="switchTab('clientes-pag')">← Volver a clientes</button>
     <div id="cliente-content"></div>
   </section>
 
-  <!-- ================== ESTADÍSTICAS (NUEVO 11) ================== -->
+  <!-- ================== ESTADÍSTICAS ================== -->
   <section id="estadisticas" class="tab-section admin-only" style="display:none;">
     <button class="back-btn" onclick="switchTab('inicio')">← Volver al inicio</button>
     <h2>Estadísticas del Taller</h2>
 
-    <!-- Tabla 1: pedidos por mes con navegación -->
     <div class="recuadro">
-      <h3>Pedidos por mes</h3>
+      <h3>📅 Pedidos por mes</h3>
       <div class="estadisticas-nav">
-        <button type="button" onclick="cambiarMesEstadisticas(-1)">◀</button>
-        <span class="mes-label" id="est-mes-label">—</span>
-        <button type="button" onclick="cambiarMesEstadisticas(1)">▶</button>
+        <button class="primary" onclick="mesAnterior()">← Mes anterior</button>
+        <span id="estadisticas-mes-label" class="estadisticas-mes-label">—</span>
+        <button class="primary" onclick="mesSiguiente()">Mes siguiente →</button>
       </div>
-      <div id="est-grafico-pedidos"></div>
-      <table class="tabla-estadisticas" id="est-tabla-pedidos">
-        <thead><tr><th>Mes</th><th class="num">Pedidos</th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <div id="estadisticas-pedidos-mes"></div>
     </div>
 
-    <!-- Tabla 2: dinero ganado -->
     <div class="recuadro">
-      <h3>Dinero ganado</h3>
-      <table class="tabla-estadisticas" id="est-tabla-dinero">
-        <thead><tr><th>Concepto</th><th class="num">Monto</th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <h3>💰 Dinero ganado por el taller</h3>
+      <div id="estadisticas-dinero"></div>
     </div>
 
-    <!-- Tabla 3: modificaciones más usadas -->
     <div class="recuadro">
-      <h3>Modificaciones más usadas</h3>
-      <table class="tabla-estadisticas" id="est-tabla-mods">
-        <thead><tr><th>Modificación</th><th class="num">Veces usada</th><th class="num">Ingreso total</th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <h3>🔧 Modificaciones más realizadas</h3>
+      <div id="estadisticas-modificaciones"></div>
     </div>
   </section>
 
   <!-- ================== VISTA PÚBLICA DEL PEDIDO ================== -->
-  <section id="pedido" class="tab-section" style="display:none;">
-    <button class="back-btn" onclick="switchTab('inicio')">← Volver al inicio</button>
+  <section id="pedido" class="tab-section">
+    <div class="btn-row" style="margin-bottom:18px;">
+      <button class="back-btn" style="margin:0;" onclick="goBack()">← Volver atrás</button>
+      <button class="back-btn" style="margin:0;" onclick="switchTab('inicio', {force:true})">🏠 Ir al inicio</button>
+    </div>
     <div id="pedido-content"></div>
   </section>
 
-  <!-- ================== MODAL NUEVO CLIENTE ================== -->
-  <div id="modal-cliente" style="display:none;position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:20px;">
-    <div style="background:#fff;border-radius:14px;padding:24px;max-width:440px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35);">
-      <h3 style="margin-top:0;color:#007bff;">Nuevo cliente</h3>
-      <strong>Nombre:</strong>
-      <input type="text" id="nc-nombre" placeholder="Nombre del cliente">
-      <strong>Teléfono:</strong>
-      <input type="text" id="nc-telefono" placeholder="Teléfono">
-      <div class="error-msg" id="nc-error"></div>
-      <div class="btn-row" style="margin-top:14px;">
-        <button class="primary" type="button" onclick="guardarNuevoCliente()">Guardar</button>
-        <button class="primary danger" type="button" onclick="cerrarModalCliente()">Cancelar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================== BOTÓN FLOTANTE + MENÚS ================== -->
   <button id="floating-btn" onclick="toggleFloatingMenu()">🔐</button>
 
   <div id="login-menu" class="floating-menu">
     <h4>Iniciar sesión</h4>
-    <input type="text" id="login-input" placeholder="Clave de 6 dígitos" maxlength="6" inputmode="numeric">
+    <strong>Introducí la clave de acceso:</strong>
+    <input type="text" id="login-input" placeholder="Esperando clave de acceso..." inputmode="numeric" maxlength="6" autocomplete="off">
     <div class="error-msg" id="login-error"></div>
   </div>
 
   <div id="logout-menu" class="floating-menu">
-    <h4>Sesión de administrador</h4>
-    <p style="font-size:13px;color:#667;margin:0 0 10px;">Estás logueado como admin.</p>
+    <h4>Cerrar sesión</h4>
+    <strong>¿Seguro que querés cerrar sesión?</strong>
     <div class="btn-row">
-      <button class="primary danger" type="button" onclick="logout()">Cerrar sesión</button>
+      <button class="primary danger" onclick="logout()" style="flex:1;">Sí</button>
+      <button class="primary" onclick="document.getElementById('logout-menu').classList.remove('open')" style="flex:1;">No</button>
     </div>
   </div>
 
-  <!-- ================== TOASTS ================== -->
-  <div id="toast-container"></div>
+  <!-- ================== MODAL: CREAR CLIENTE ================== -->
+  <div id="modal-cliente" class="floating-menu" style="display:none; top:50%; bottom:auto; right:50%; transform:translate(50%,-50%); width:400px; max-width:calc(100vw - 40px); z-index:10001;">
+    <h4>Nuevo Cliente</h4>
+    <strong>Nombre:</strong>
+    <input type="text" id="nc-nombre" placeholder="Nombre completo">
+    <hr class="mini">
+    <strong>Número de teléfono:</strong>
+    <input type="text" id="nc-telefono" placeholder="Ej: +54 9 221 598-9210">
+    <div class="error-msg" id="nc-error"></div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="primary" onclick="guardarNuevoCliente()" style="flex:1;">Guardar</button>
+      <button class="primary danger" onclick="cerrarModalCliente()" style="flex:1;">Cancelar</button>
+    </div>
+  </div>
 
   <!-- ================== MENÚ DE COMANDOS (F9) ================== -->
   <div id="command-overlay" class="command-overlay">
-    <div class="command-menu">
+    <div id="command-menu" class="command-menu">
       <div class="command-header">
-        <h4>Menú de comandos</h4>
-        <span class="command-hint">F9 para abrir/cerrar</span>
+        <h4>⚡ Menú de Comandos</h4>
+        <span class="command-hint">Presioná F9 o Escape para cerrar</span>
       </div>
-      <input type="text" id="command-input" class="command-input" placeholder="/comando [args]">
+      <input type="text" id="command-input" class="command-input" placeholder="Escribí un comando... (ej: /goto inicio)" autocomplete="off" spellcheck="false">
       <div id="command-suggestions" class="command-suggestions"></div>
       <div class="command-footer">
-        <span class="command-footer-hint">↑↓ navegar · Tab autocompletar · Enter ejecutar · Esc cerrar</span>
+        <span class="command-footer-hint">↑↓ navegar · Tab completar · Enter ejecutar</span>
       </div>
     </div>
   </div>
 
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <!-- Overlay de carga para comandos -->
+  <div id="command-loading" class="command-loading">
+    <div class="command-loading-spinner"></div>
+    <div class="command-loading-text" id="command-loading-text">Ejecutando comando...</div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
