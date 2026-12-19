@@ -1,4 +1,4 @@
-﻿* { box-sizing: border-box; }
+* { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 
 body {
@@ -71,13 +71,13 @@ body::after {
 }
 
 /* ============================================================
-   PESTAÑAS
+   PESTAÑAS  —  PUNTO 1: contenedor más ancho
 ============================================================ */
 .tab-section {
   display: none;
-  max-width: 900px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 20px;
+  padding: 20px 28px;
   position: relative;
   z-index: 1;
 }
@@ -264,6 +264,26 @@ select {
 }
 
 .field-hint strong { color: #333; }
+
+/* PUNTO 6: campos readonly de descuento/total */
+input[readonly]#np-descuento,
+input[readonly]#mp-descuento,
+input[readonly]#np-precio,
+input[readonly]#mp-precio,
+input[readonly]#np-precio-total,
+input[readonly]#mp-precio-total {
+  background: #f5f7fa;
+  color: #333;
+  cursor: not-allowed;
+  font-weight: 700;
+}
+
+input[readonly]#np-descuento:focus,
+input[readonly]#mp-descuento:focus {
+  box-shadow: none;
+  border-color: #dde3ea;
+  background: #f5f7fa;
+}
 
 /* ============================================================
    BOTONES
@@ -511,7 +531,7 @@ hr.mini {
 }
 
 /* ============================================================
-   FILAS DE MODIFICACIONES
+   FILAS DE MODIFICACIONES  —  PUNTO 4
 ============================================================ */
 .mod-row {
   display: flex;
@@ -531,19 +551,27 @@ hr.mini {
 }
 
 .mod-row select {
-  flex: 3 1 220px;
+  flex: 3 1 200px;
   margin: 0;
 }
 
-.mod-row input[type="number"] {
+.mod-row input.mod-descuento {
+  flex: 0 1 110px;
+  margin: 0;
+  background: #fff;
+  color: #333;
+}
+
+.mod-row input.mod-precio-final {
   flex: 1 1 120px;
   margin: 0;
   background: #f5f7fa;
   color: #333;
   cursor: not-allowed;
+  font-weight: 700;
 }
 
-.mod-row input[type="number"]:focus {
+.mod-row input.mod-precio-final:focus {
   box-shadow: none;
   border-color: #dde3ea;
   background: #f5f7fa;
@@ -1020,4 +1048,175 @@ ul.lista-detalles li { margin: 6px 0; }
   color: #889;
   font-style: italic;
   font-size: 13px;
+}
+
+/* ============================================================
+   PUNTO 3: OVERLAY DE CARGA POR COMANDO
+============================================================ */
+.command-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 10005;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: overlayIn 0.2s ease-out;
+}
+
+.command-loading .spinner {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 5px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+
+.command-loading .loading-text {
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.5px;
+}
+
+.command-loading.variant-success .spinner {
+  border-top-color: #28a745;
+  border-right-color: #28a745;
+}
+
+.command-loading.variant-danger .spinner {
+  border-top-color: #dc3545;
+  border-right-color: #dc3545;
+}
+
+.command-loading.variant-info .spinner {
+  border-top-color: #17a2b8;
+  border-right-color: #17a2b8;
+}
+
+.command-loading.variant-warning .spinner {
+  border-top-color: #ffc107;
+  border-right-color: #ffc107;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ============================================================
+   PUNTO 11: ESTADÍSTICAS
+============================================================ */
+.estadisticas-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 10px 0 14px;
+}
+
+.estadisticas-nav button {
+  background: linear-gradient(135deg, #007bff, #0056b3);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.estadisticas-nav button:hover {
+  transform: scale(1.08);
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4);
+}
+
+.estadisticas-nav .mes-label {
+  font-weight: 800;
+  font-size: 1.1em;
+  color: #007bff;
+  text-transform: capitalize;
+  min-width: 180px;
+  text-align: center;
+}
+
+.tabla-estadisticas {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 18px;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.tabla-estadisticas th,
+.tabla-estadisticas td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid #eef1f4;
+  font-size: 14px;
+}
+
+.tabla-estadisticas th {
+  background: linear-gradient(135deg, #007bff, #6a11cb);
+  color: #fff;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+
+.tabla-estadisticas tr:last-child td { border-bottom: none; }
+
+.tabla-estadisticas tr:hover td { background: #f5f9ff; }
+
+.tabla-estadisticas td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.grafico-barras {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 180px;
+  padding: 10px 0;
+}
+
+.grafico-barras .barra-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.grafico-barras .barra {
+  width: 100%;
+  max-width: 42px;
+  background: linear-gradient(180deg, #007bff, #6a11cb);
+  border-radius: 6px 6px 0 0;
+  transition: height 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  min-height: 2px;
+}
+
+.grafico-barras .barra-valor {
+  font-size: 11px;
+  font-weight: 700;
+  color: #333;
+}
+
+.grafico-barras .barra-label {
+  font-size: 10px;
+  color: #667;
+  text-transform: capitalize;
 }
