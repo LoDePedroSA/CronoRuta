@@ -77,7 +77,6 @@
             lineas: ['307'],
             ramales: ['E']
         },
-        // ✅ NUEVA EMPRESA
         laCentralPuenteAlsina: {
             nombre: 'La Central de Puente Alsina S.A.',
             lineas: ['16', '116'],
@@ -86,6 +85,12 @@
                 '116': ['Puente Alsina X E. Lomas', 'Lederle X E. Busetich']
             },
             ramales: ['Chacarita X Retiro', 'Puente Alsina X E. Lomas', 'Lederle X E. Busetich']
+        },
+        // ✅ NUEVA EMPRESA
+        virreyes: {
+            nombre: 'Micro Imnibus Virreyes S.A.',
+            lineas: ['167'],
+            ramales: ['167']
         }
     };
 
@@ -101,8 +106,9 @@
         tum: ['name','legajo','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion'],
         unionCarcovena: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion'],
         lineaSiete: ['name','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v'],
+        laCentralPuenteAlsina: ['name','int','modelo','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion'],
         // ✅ NUEVA EMPRESA
-        laCentralPuenteAlsina: ['name','int','modelo','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion']
+        virreyes: ['name','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion']
     };
 
     const TODOS_CAMPOS = ['name','legajo','int','modelo','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','adelanto_atraso_ida','adelanto_atraso_vuelta'];
@@ -1072,8 +1078,9 @@
         if (formato === 'chubut') requeridosBase.push('receso');
         if (formato === 'tum') requeridosBase.push('legajo','receso');
         if (formato === 'lineaSiete') requeridosBase.push('receso');
-        // ✅ NUEVO
         if (formato === 'laCentralPuenteAlsina') requeridosBase.push('receso');
+        // ✅ NUEVA EMPRESA
+        if (formato === 'virreyes') requeridosBase.push('modelo');
 
         const faltantes = requeridosBase.filter(id => {
             const el = document.getElementById(id);
@@ -1157,7 +1164,6 @@ Salida: ${sdaTermV}
 Llegada: ${llgTermV}
 `.trim();
         } else if (formato === 'casanova') {
-            // ✅ FORMATO TACSA ACTUALIZADO
             plantilla = `
 _*Planilla Transporte Automotor Casanova S.A*_
 
@@ -1360,7 +1366,6 @@ VUELTA:
 * *Llegada:* ${llgTermV}
 `.trim();
         } else if (formato === 'laCentralPuenteAlsina') {
-            // ✅ NUEVA EMPRESA
             plantilla = `
 *Planillas: La Central de Puente Alsina S.A.*
 *Linea:* ${linea || '—'}
@@ -1381,6 +1386,28 @@ VUELTA:
 * *Llegada:* ${llgTermV}
 
 *Satisfacción:* ${satisfaccion || '_________________'}
+`.trim();
+        } else if (formato === 'virreyes') {
+            // ✅ NUEVA EMPRESA: Micro Imnibus Virreyes S.A.
+            plantilla = `
+*_Planilla:_*
+
+*Chofer:* ${name}
+*Coche:* ${modelo || '—'}
+*Linea:* ${linea || '—'}
+*Interno:* ${interno}
+
+*IDA*
+
+*Salida:* ${sdaTermI}
+*Llegada:* ${llgTermI}
+
+*VUELTA*
+
+*Salida:* ${sdaTermV}
+*Llegada:* ${llgTermV}
+
+*Santificación:* ${satisfaccion || '_________________'}
 `.trim();
         }
 
