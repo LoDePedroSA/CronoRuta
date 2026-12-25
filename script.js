@@ -90,7 +90,7 @@
         virreyes: {
             nombre: 'Micro Imnibus Virreyes S.A.',
             lineas: ['167'],
-            ramales: ['167']
+            ramales: ['Av. Santa Fe - Av. Cabildo / Autopista Panamericana']
         }
     };
 
@@ -107,8 +107,8 @@
         unionCarcovena: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion'],
         lineaSiete: ['name','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v'],
         laCentralPuenteAlsina: ['name','int','modelo','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion'],
-        // ✅ NUEVA EMPRESA
-        virreyes: ['name','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion']
+        // ✅ NUEVA EMPRESA - incluye 'int' para que aparezca el campo Interno
+        virreyes: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion']
     };
 
     const TODOS_CAMPOS = ['name','legajo','int','modelo','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','adelanto_atraso_ida','adelanto_atraso_vuelta'];
