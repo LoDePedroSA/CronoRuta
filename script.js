@@ -86,13 +86,11 @@
             },
             ramales: ['Chacarita X Retiro', 'Puente Alsina X E. Lomas', 'Lederle X E. Busetich']
         },
-        // ✅ NUEVA EMPRESA (nombre corregido)
         virreyes: {
             nombre: 'Micro Ómnibus Virreyes S.A.',
             lineas: ['167'],
             ramales: ['Av. Santa Fe - Av. Cabildo / Autopista Panamericana']
         },
-        // ✅ NUEVA EMPRESA: 18 de Mayo S.A.
         dieciochoMayo: {
             nombre: '18 de Mayo S.A.',
             lineas: ['179'],
@@ -113,9 +111,7 @@
         unionCarcovena: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion'],
         lineaSiete: ['name','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v'],
         laCentralPuenteAlsina: ['name','int','modelo','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion'],
-        // ✅ VIRREYES: campos usados en su plantilla
         virreyes: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion'],
-        // ✅ 18 DE MAYO: según su formato de planilla
         dieciochoMayo: ['name','modelo','int','sda-term-i','llg-term-i','sda-term-v','llg-term-v','incidente']
     };
 
@@ -515,7 +511,9 @@
             displayTime = esperaTime + currentElapsed;
             cssClass = 'going';
 
-            if (esperaDuration > 0 && currentElapsed >= esperaDuration && !notificacionEsperaEnviada) {
+            // ✅ CORREGIDO: usar esperaConfirmada en lugar de esperaDuration > 0
+            // para que funcione también con 0 minutos de espera.
+            if (esperaConfirmada && currentElapsed >= esperaDuration && !notificacionEsperaEnviada) {
                 notificacionEsperaEnviada = true;
                 const minutosEspera = Math.round(esperaDuration / 60);
                 enviarNotificacion(
@@ -525,7 +523,8 @@
                 reproducirNotificacionSonido();
             }
 
-            if (esperaDuration > 0 && currentElapsed >= esperaDuration && !esperaAutomaticaDisparada) {
+            // ✅ CORREGIDO: usar esperaConfirmada en lugar de esperaDuration > 0
+            if (esperaConfirmada && currentElapsed >= esperaDuration && !esperaAutomaticaDisparada) {
                 esperaAutomaticaDisparada = true;
                 iniciarVuelta();
                 return;
@@ -981,7 +980,6 @@
         });
     }
 
-    // ✅ MODIFICADO: filtra ramales por línea si la empresa lo define
     function poblarRamales(empKey, lineaKey) {
         const sel = document.getElementById('ramalSelect');
         sel.innerHTML = '';
@@ -1048,7 +1046,6 @@
         poblarRamales(this.value, document.getElementById('lineaSelect').value);
     });
 
-    // ✅ NUEVO: actualizar ramales al cambiar de línea
     document.getElementById('lineaSelect').addEventListener('change', function() {
         poblarRamales(document.getElementById('empresaSelect').value, this.value);
     });
@@ -1059,7 +1056,6 @@
         }
     });
 
-    // ✅ Validación del campo Satisfacción: solo porcentaje positivo entre 0% y 100%
     function validarSatisfaccion() {
         if (!satisfaccionInput) return;
         satisfaccionInput.addEventListener('input', function() {
@@ -1424,7 +1420,6 @@ VUELTA:
 *Satisfacción:* ${satisfaccion || '_________________'}
 `.trim();
         } else if (formato === 'virreyes') {
-            // ✅ NUEVA EMPRESA: Micro Ómnibus Virreyes S.A. (nombre corregido)
             plantilla = `
 *_Planilla:_*
 
@@ -1446,7 +1441,6 @@ VUELTA:
 *Santificación:* ${satisfaccion || '_________________'}
 `.trim();
         } else if (formato === 'dieciochoMayo') {
-            // ✅ NUEVA EMPRESA: 18 de Mayo S.A.
             plantilla = `
 *_PLANILLA 18 DE MAYO S.A._*
 
