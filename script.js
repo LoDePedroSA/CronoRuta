@@ -86,11 +86,17 @@
             },
             ramales: ['Chacarita X Retiro', 'Puente Alsina X E. Lomas', 'Lederle X E. Busetich']
         },
-        // ✅ NUEVA EMPRESA
+        // ✅ NUEVA EMPRESA (nombre corregido)
         virreyes: {
-            nombre: 'Micro Imnibus Virreyes S.A.',
+            nombre: 'Micro Ómnibus Virreyes S.A.',
             lineas: ['167'],
             ramales: ['Av. Santa Fe - Av. Cabildo / Autopista Panamericana']
+        },
+        // ✅ NUEVA EMPRESA: 18 de Mayo S.A.
+        dieciochoMayo: {
+            nombre: '18 de Mayo S.A.',
+            lineas: ['179'],
+            ramales: ['Terminal de Ómnibus C. de Aloeretes']
         }
     };
 
@@ -107,11 +113,13 @@
         unionCarcovena: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion'],
         lineaSiete: ['name','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v'],
         laCentralPuenteAlsina: ['name','int','modelo','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion'],
-        // ✅ NUEVA EMPRESA - incluye 'int' para que aparezca el campo Interno
-        virreyes: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion']
+        // ✅ VIRREYES: campos usados en su plantilla
+        virreyes: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion'],
+        // ✅ 18 DE MAYO: según su formato de planilla
+        dieciochoMayo: ['name','modelo','int','sda-term-i','llg-term-i','sda-term-v','llg-term-v','incidente']
     };
 
-    const TODOS_CAMPOS = ['name','legajo','int','modelo','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','adelanto_atraso_ida','adelanto_atraso_vuelta'];
+    const TODOS_CAMPOS = ['name','legajo','int','modelo','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','incidente','adelanto_atraso_ida','adelanto_atraso_vuelta'];
 
     const timeDisplay = document.getElementById('timeDisplay');
     const phaseIndicator = document.getElementById('phaseIndicator');
@@ -132,6 +140,7 @@
     const recesoInput = document.getElementById('receso');
     const nameInput = document.getElementById('name');
     const satisfaccionInput = document.getElementById('satisfaccion');
+    const incidenteInput = document.getElementById('incidente');
     const adelantoAtrasoIDAInput = document.getElementById('adelanto_atraso_ida');
     const adelantoAtrasoVUELTAInput = document.getElementById('adelanto_atraso_vuelta');
 
@@ -847,7 +856,7 @@
     }
 
     function cargarInputs() {
-        const ids = ['name','legajo','int','modelo','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','adelanto_atraso_ida','adelanto_atraso_vuelta'];
+        const ids = ['name','legajo','int','modelo','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','incidente','adelanto_atraso_ida','adelanto_atraso_vuelta'];
         ids.forEach(id => {
             const el = document.getElementById(id);
             if (!el) return;
@@ -1050,6 +1059,32 @@
         }
     });
 
+    // ✅ Validación del campo Satisfacción: solo porcentaje positivo entre 0% y 100%
+    function validarSatisfaccion() {
+        if (!satisfaccionInput) return;
+        satisfaccionInput.addEventListener('input', function() {
+            let v = this.value.replace(/[^0-9]/g, '');
+            if (v !== '') {
+                let num = parseInt(v, 10);
+                if (num > 100) num = 100;
+                this.value = num + '%';
+            } else {
+                this.value = '';
+            }
+        });
+        satisfaccionInput.addEventListener('blur', function() {
+            let v = this.value.replace(/[^0-9]/g, '');
+            if (v === '') {
+                this.value = '';
+            } else {
+                let num = parseInt(v, 10);
+                if (isNaN(num) || num < 0) num = 0;
+                if (num > 100) num = 100;
+                this.value = num + '%';
+            }
+        });
+    }
+
     function completar() {
         guardarDatosChofer();
         const formato = formatActual;
@@ -1068,6 +1103,7 @@
         const sdaTermV = document.getElementById('sda-term-v').value;
         const llgTermV = document.getElementById('llg-term-v').value;
         const satisfaccion = document.getElementById('satisfaccion').value.trim();
+        const incidente = document.getElementById('incidente').value.trim();
         const adelantoAtrasoIDA = document.getElementById('adelanto_atraso_ida').value.trim();
         const adelantoAtrasoVUELTA = document.getElementById('adelanto_atraso_vuelta').value.trim();
 
@@ -1079,8 +1115,8 @@
         if (formato === 'tum') requeridosBase.push('legajo','receso');
         if (formato === 'lineaSiete') requeridosBase.push('receso');
         if (formato === 'laCentralPuenteAlsina') requeridosBase.push('receso');
-        // ✅ NUEVA EMPRESA
         if (formato === 'virreyes') requeridosBase.push('modelo');
+        if (formato === 'dieciochoMayo') requeridosBase.push('modelo');
 
         const faltantes = requeridosBase.filter(id => {
             const el = document.getElementById(id);
@@ -1388,7 +1424,7 @@ VUELTA:
 *Satisfacción:* ${satisfaccion || '_________________'}
 `.trim();
         } else if (formato === 'virreyes') {
-            // ✅ NUEVA EMPRESA: Micro Imnibus Virreyes S.A.
+            // ✅ NUEVA EMPRESA: Micro Ómnibus Virreyes S.A. (nombre corregido)
             plantilla = `
 *_Planilla:_*
 
@@ -1408,6 +1444,26 @@ VUELTA:
 *Llegada:* ${llgTermV}
 
 *Santificación:* ${satisfaccion || '_________________'}
+`.trim();
+        } else if (formato === 'dieciochoMayo') {
+            // ✅ NUEVA EMPRESA: 18 de Mayo S.A.
+            plantilla = `
+*_PLANILLA 18 DE MAYO S.A._*
+
+*_LINEA:_* ${linea || '—'}
+*_COCHE:_* ${modelo || '—'}
+*_INTERNO:_* ${interno}
+*_CHOFER:_* ${name}
+
+*_IDA:_*
+*SALIDA:* ${sdaTermI}
+*LLEGADA:* ${llgTermI}
+
+*_VUELTA:_*
+*SALIDA:* ${sdaTermV}
+*LLEGADA:* ${llgTermV}
+
+*_INCIDENTE:_* ${incidente || '_________________'}
 `.trim();
         }
 
@@ -1462,6 +1518,7 @@ VUELTA:
         }
         cargarInputs();
         aplicarPreferencias();
+        validarSatisfaccion();
         document.getElementById('formatoOverlay').classList.add('active');
         if (!localStorage.getItem('valores')) {
             document.getElementById('preferenciasOverlay').classList.add('active');
