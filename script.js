@@ -99,7 +99,7 @@
         talp: {
             nombre: 'TALP S.A.',
             lineas: ['338'],
-            ramales: ['Hurlingham / San Isidro', 'San Isidro / Hurlingham']
+            ramales: ['Moron / La Plata', 'La Plata / Moron']
         }
     };
 
