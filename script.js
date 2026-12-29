@@ -95,6 +95,11 @@
             nombre: '18 de Mayo S.A.',
             lineas: ['179'],
             ramales: ['Terminal de Ómnibus C. de Aloeretes']
+        },
+        talp: {
+            nombre: 'TALP S.A.',
+            lineas: ['338'],
+            ramales: ['Hurlingham / San Isidro', 'San Isidro / Hurlingham']
         }
     };
 
@@ -112,10 +117,11 @@
         lineaSiete: ['name','int','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v'],
         laCentralPuenteAlsina: ['name','int','modelo','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion'],
         virreyes: ['name','int','modelo','sda-term-i','llg-term-i','sda-term-v','llg-term-v','satisfaccion'],
-        dieciochoMayo: ['name','modelo','int','sda-term-i','llg-term-i','sda-term-v','llg-term-v','incidente']
+        dieciochoMayo: ['name','modelo','int','sda-term-i','llg-term-i','sda-term-v','llg-term-v','incidente'],
+        talp: ['name','edad','int','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion']
     };
 
-    const TODOS_CAMPOS = ['name','legajo','int','modelo','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','incidente','adelanto_atraso_ida','adelanto_atraso_vuelta'];
+    const TODOS_CAMPOS = ['name','legajo','int','modelo','edad','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','incidente','adelanto_atraso_ida','adelanto_atraso_vuelta'];
 
     const timeDisplay = document.getElementById('timeDisplay');
     const phaseIndicator = document.getElementById('phaseIndicator');
@@ -150,8 +156,7 @@
     function enviarNotificacion(titulo, cuerpo) {
         if (!('Notification' in window)) return;
         if (Notification.permission !== 'granted') return;
-    
-    
+
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.ready.then(function(registration) {
                 registration.showNotification(titulo, {
@@ -393,7 +398,7 @@
                 a.volume = 1.0;
                 a.addEventListener('error', () => {
                     console.error('❌ No se pudo cargar el audio:', ARCHIVOS_AUDIO[nombre]);
-                }); 
+                });
                 a.load();
                 audioCache[nombre] = a;
             } catch(e) {
@@ -448,7 +453,6 @@
 
     function playStartSound() { playSound('start.mp3'); }
     function playClickSound() { playSound('sound1.mp3'); }
-    function reproducirNotificacionSonido() { playSound('notificacion.mp3'); }
 
     function blockButtons(ms = 500) {
         if (isProcessing) return false;
@@ -511,8 +515,6 @@
             displayTime = esperaTime + currentElapsed;
             cssClass = 'going';
 
-            // ✅ CORREGIDO: usar esperaConfirmada en lugar de esperaDuration > 0
-            // para que funcione también con 0 minutos de espera.
             if (esperaConfirmada && currentElapsed >= esperaDuration && !notificacionEsperaEnviada) {
                 notificacionEsperaEnviada = true;
                 const minutosEspera = Math.round(esperaDuration / 60);
@@ -523,7 +525,6 @@
                 reproducirNotificacionSonido();
             }
 
-            // ✅ CORREGIDO: usar esperaConfirmada en lugar de esperaDuration > 0
             if (esperaConfirmada && currentElapsed >= esperaDuration && !esperaAutomaticaDisparada) {
                 esperaAutomaticaDisparada = true;
                 iniciarVuelta();
@@ -855,7 +856,7 @@
     }
 
     function cargarInputs() {
-        const ids = ['name','legajo','int','modelo','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','incidente','adelanto_atraso_ida','adelanto_atraso_vuelta'];
+        const ids = ['name','legajo','int','modelo','edad','ing-srv','sda-term-i','llg-term-i','receso','sda-term-v','llg-term-v','satisfaccion','incidente','adelanto_atraso_ida','adelanto_atraso_vuelta'];
         ids.forEach(id => {
             const el = document.getElementById(id);
             if (!el) return;
@@ -1092,6 +1093,7 @@
         const legajo = document.getElementById('legajo').value.trim();
         const interno = document.getElementById('int').value.trim();
         const modelo = document.getElementById('modelo').value.trim();
+        const edad = document.getElementById('edad') ? document.getElementById('edad').value.trim() : '';
         const ingSrv = document.getElementById('ing-srv').value;
         const sdaTermI = document.getElementById('sda-term-i').value;
         const llgTermI = document.getElementById('llg-term-i').value;
@@ -1113,6 +1115,7 @@
         if (formato === 'laCentralPuenteAlsina') requeridosBase.push('receso');
         if (formato === 'virreyes') requeridosBase.push('modelo');
         if (formato === 'dieciochoMayo') requeridosBase.push('modelo');
+        if (formato === 'talp') requeridosBase.push('edad','ing-srv','receso');
 
         const faltantes = requeridosBase.filter(id => {
             const el = document.getElementById(id);
@@ -1458,6 +1461,35 @@ VUELTA:
 *LLEGADA:* ${llgTermV}
 
 *_INCIDENTE:_* ${incidente || '_________________'}
+`.trim();
+        } else if (formato === 'talp') {
+            const ramalIda = ramal || 'Hurlingham - San Isidro';
+            const ramalVuelta = (ramal === 'Hurlingham / San Isidro') ? 'San Isidro - Hurlingham' :
+                                (ramal === 'San Isidro / Hurlingham') ? 'Hurlingham - San Isidro' :
+                                ramal || 'San Isidro - Hurlingham';
+            plantilla = `
+_*EMPRESA TALP S.A.*_
+✦ *_PLANILLA DE SERVICIO_* ✦
+👤 *_Nombre y Apellido:_* ${name}
+*_Edad:_* ${edad || '—'}
+*_Ramal:_* ${ramalIda}
+*_Interno:_* ${interno}
+*_Linea:_* ${linea || '—'}
+*_________________________________*
+🕒🚌 *_HORARIO DEL RECORRIDO_*
+🕒 *_Hora de entrada:_* ${ingSrv}
+*_Inicio del recorrido:_* ${sdaTermI}
+*_Llegada:_* ${llgTermI}
+*_Descanso:_* ${recesoValor}
+*_________________________________*
+🔄🚌 *_VUELTA_*
+*_Ramal:_* ${ramalVuelta}
+*_Salida:_* ${sdaTermV}
+*_Llegada:_* ${llgTermV}
+*_________________________________*
+⭐ *_Satisfaccion de los pasajeros_* ${satisfaccion || '_________________'}
+*_________________________________*
+✦ 🚌 *_EMPRESA_* 🚌 ✦
 `.trim();
         }
 
