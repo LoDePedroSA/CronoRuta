@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reemplazar Links — Taller de Pedritoo</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  color: #222;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #e0e7ff 0%, #f0e7ff 50%, #e7f0ff 100%);
+  background-size: 400% 400%;
+  animation: bgShift 20s ease infinite;
+}
+@keyframes bgShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 30px 20px;
+}
+h1 {
+  font-size: 2em;
+  background: linear-gradient(135deg, #007bff, #6a11cb, #007bff);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradientText 4s ease infinite;
+  display: inline-block;
+  margin-bottom: 10px;
+}
+@keyframes gradientText {
+  0%, 100% { background-position: 0% center; }
+  50% { background-position: 100% center; }
+}
+.recuadro {
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #e2e6eb;
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+input[type="password"], input[type="text"] {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #dde3ea;
+  border-radius: 8px;
+  font-size: 14px;
+  margin: 6px 0;
+  font-family: inherit;
+  background: #fafbfc;
+}
+input:focus {
+  outline: none;
+  border-color: #007bff;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.15);
+}
+button {
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  background: linear-gradient(135deg, #007bff, #0056b3);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 123, 255, 0.25);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 123, 255, 0.45);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+button.danger {
+  background: linear-gradient(135deg, #dc3545, #a71d2a);
+}
+button.secondary {
+  background: #6c757d;
+}
+.status-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #f7f9fc;
+  border: 1px solid #e2e6eb;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  font-family: 'Courier New', monospace;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.status-box.success { background: #e8f5e9; border-color: #a5d6a7; }
+.status-box.error { background: #ffebee; border-color: #ef9a9a; }
+.progress-bar {
+  height: 10px;
+  background: #e9edf2;
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 14px 0;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #007bff, #6a11cb);
+  transition: width 0.3s ease;
+}
+.hidden { display: none; }
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-left: 8px;
+}
+.badge.changed { background: #dcfce7; color: #166534; }
+.badge.unchanged { background: #f3f4f6; color: #6b7280; }
+.badge.error { background: #fee2e2; color: #991b1b; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🔗 Reemplazar Links en Pedidos</h1>
+  <div class="recuadro" id="login-panel">
+    <p style="color:#556;font-size:14px;">Introducí la contraseña de administrador para continuar.</p>
+    <input type="password" id="admin-pass" placeholder="Contraseña de administrador" autocomplete="off">
+    <div style="margin-top:12px;">
+      <button onclick="autenticar()">🔓 Autenticar</button>
+    </div>
+    <div id="auth-error" style="color:#dc3545;font-size:13px;margin-top:8px;"></div>
+  </div>
+
+  <div class="recuadro hidden" id="main-panel">
+    <p style="color:#556;font-size:14px;">
+      Se buscará en todos los documentos de la colección <strong>ticket</strong> y se reemplazará:<br>
+      <code style="background:#f0f4ff;padding:2px 6px;border-radius:4px;font-size:12px;">
+        https://lodepedrosa.github.io/CronoRuta/Taller_de_Pedritoo/
+      </code><br>por:<br>
+      <code style="background:#f0f4ff;padding:2px 6px;border-radius:4px;font-size:12px;">
+        https://lodepedrosa.github.io/Taller_de_Pedritoo/
+      </code>
+    </p>
+    <button class="danger" id="btn-start" onclick="iniciarReemplazo()">🚀 Iniciar reemplazo masivo</button>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="status-box" id="status-box">Esperando acción...</div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyC0Jimi-JuSIF6R18xEB26gHmK2QhIHCKk",
+  authDomain: "armadosstudios.firebaseapp.com",
+  projectId: "armadosstudios",
+  storageBucket: "armadosstudios.firebasestorage.app",
+  messagingSenderId: "750018454804",
+  appId: "1:750018454804:web:3cdb44ea4d63cfca050e01"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const OLD_URL = "https://lodepedrosa.github.io/CronoRuta/Taller_de_Pedritoo/";
+const NEW_URL = "https://lodepedrosa.github.io/Taller_de_Pedritoo/";
+const DELAY_MS = 700; // 700ms entre escrituras para no saturar Firestore (no premium)
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function autenticar() {
+  const input = document.getElementById("admin-pass");
+  const errEl = document.getElementById("auth-error");
+  errEl.textContent = "";
+  const clave = input.value.trim();
+  if (!clave) { errEl.textContent = "Introducí la contraseña."; return; }
+
+  try {
+    const doc = await db.collection("admin").doc("clave").get();
+    const stored = doc.exists ? doc.data().clave : null;
+    if (stored !== null && String(stored) === clave) {
+      document.getElementById("login-panel").classList.add("hidden");
+      document.getElementById("main-panel").classList.remove("hidden");
+      input.value = "";
+    } else {
+      errEl.textContent = "Contraseña incorrecta.";
+    }
+  } catch (e) {
+    console.error(e);
+    errEl.textContent = "Error de conexión: " + e.message;
+  }
+}
+
+function log(msg, type) {
+  const box = document.getElementById("status-box");
+  box.className = "status-box" + (type ? " " + type : "");
+  box.textContent = msg;
+  box.scrollTop = box.scrollHeight;
+}
+
+function setProgress(pct) {
+  document.getElementById("progress-fill").style.width = pct + "%";
+}
+
+function reemplazarEnValor(val, contador) {
+  if (typeof val === "string") {
+    if (val.includes(OLD_URL)) {
+      const nuevo = val.split(OLD_URL).join(NEW_URL);
+      contador.total = (contador.total || 0) + 1;
+      return nuevo;
+    }
+    return val;
+  }
+  if (Array.isArray(val)) {
+    let changed = false;
+    const arr = val.map(v => {
+      const nv = reemplazarEnValor(v, contador);
+      if (nv !== v) changed = true;
+      return nv;
+    });
+    return changed ? arr : val;
+  }
+  if (val && typeof val === "object" && !(val instanceof Date) && typeof val.toDate !== "function") {
+    let changed = false;
+    const obj = {};
+    Object.keys(val).forEach(k => {
+      const nv = reemplazarEnValor(val[k], contador);
+      obj[k] = nv;
+      if (nv !== val[k]) changed = true;
+    });
+    return changed ? obj : val;
+  }
+  return val;
+}
+
+async function iniciarReemplazo() {
+  const btn = document.getElementById("btn-start");
+  btn.disabled = true;
+  btn.textContent = "⏳ Procesando...";
+
+  const t0 = Date.now();
+  log("⏳ Obteniendo documentos de la colección 'ticket'...");
+  setProgress(5);
+
+  let snapshot;
+  try {
+    snapshot = await db.collection("ticket").get();
+  } catch (e) {
+    log("❌ Error al leer Firestore: " + e.message, "error");
+    btn.disabled = false;
+    btn.textContent = "🚀 Iniciar reemplazo masivo";
+    return;
+  }
+
+  const docs = snapshot.docs;
+  const total = docs.length;
+  let procesados = 0;
+  let actualizados = 0;
+  let sinCambios = 0;
+  let errores = 0;
+  const erroresDetalle = [];
+
+  log("📦 Se encontraron " + total + " documentos. Comenzando reemplazo...\n");
+
+  for (const doc of docs) {
+    procesados++;
+    const data = doc.data();
+    const contador = { total: 0 };
+
+    let nuevoData;
+    try {
+      nuevoData = reemplazarEnValor(data, contador);
+    } catch (e) {
+      errores++;
+      erroresDetalle.push(doc.id + ": " + e.message);
+      continue;
+    }
+
+    if (!contador.total) {
+      sinCambios++;
+      if (procesados % 10 === 0 || procesados === total) {
+        const pct = Math.round((procesados / total) * 100);
+        setProgress(pct);
+        log(
+          "🔍 Revisados: " + procesados + "/" + total +
+          "  |  ✅ Actualizados: " + actualizados +
+          "  |  ⏭️ Sin cambios: " + sinCambios +
+          "  |  ❌ Errores: " + errores
+        );
+      }
+      continue;
+    }
+
+    try {
+      await db.collection("ticket").doc(doc.id).update(nuevoData);
+      actualizados++;
+    } catch (e) {
+      errores++;
+      erroresDetalle.push(doc.id + ": " + (e.message || e.code || "error"));
+    }
+
+    const pct = Math.round((procesados / total) * 100);
+    setProgress(pct);
+
+    const resumen =
+      "🔍 Revisados: " + procesados + "/" + total +
+      "  |  ✅ Actualizados: " + actualizados +
+      "  |  ⏭️ Sin cambios: " + sinCambios +
+      "  |  ❌ Errores: " + errores;
+
+    if (procesados % 5 === 0 || procesados === total) {
+      log(resumen);
+    }
+
+    // Delay para no saturar Firestore (no premium)
+    await sleep(DELAY_MS);
+  }
+
+  const transcurrido = ((Date.now() - t0) / 1000).toFixed(1);
+
+  let msgFinal =
+    "✅ Reemplazo finalizado en " + transcurrido + "s\n\n" +
+    "📦 Documentos revisados: " + total + "\n" +
+    "✅ Documentos actualizados: " + actualizados + "\n" +
+    "⏭️ Documentos sin cambios: " + sinCambios + "\n" +
+    "❌ Errores: " + errores;
+
+  if (erroresDetalle.length > 0) {
+    msgFinal += "\n\n⚠️ Detalle de errores:\n" + erroresDetalle.slice(0, 20).join("\n");
+    if (erroresDetalle.length > 20) msgFinal += "\n... y " + (erroresDetalle.length - 20) + " más.";
+  }
+
+  log(msgFinal, errores === 0 ? "success" : "error");
+  setProgress(100);
+  btn.disabled = false;
+  btn.textContent = "🚀 Iniciar reemplazo masivo";
+}
+</script>
+</body>
+</html>

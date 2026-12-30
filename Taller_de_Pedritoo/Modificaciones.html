@@ -154,7 +154,8 @@ h1 {
 .recuadro:hover h2::after { width: 100%; }
 
 input[type="text"],
-input[type="number"] {
+input[type="number"],
+textarea {
   width: 100%;
   padding: 11px 14px;
   border: 1.5px solid #dde3ea;
@@ -166,15 +167,22 @@ input[type="number"] {
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
+textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
 input[type="text"]:focus,
-input[type="number"]:focus {
+input[type="number"]:focus,
+textarea:focus {
   outline: none;
   border-color: #007bff;
   background: #fff;
   box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.15);
 }
 
-input::placeholder { color: #9aa5b1; }
+input::placeholder,
+textarea::placeholder { color: #9aa5b1; }
 
 label {
   display: block;
@@ -277,7 +285,115 @@ button:disabled {
   font-size: 13px;
 }
 
-/* ===== NUEVO: contenedor de input con sugerencias ===== */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: #f7f9fc;
+  border: 1.5px solid #dde3ea;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.check-row:hover {
+  border-color: #007bff;
+  background: #eef5ff;
+}
+
+.check-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #007bff;
+  margin: 0;
+}
+
+.check-row span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #334;
+  user-select: none;
+}
+
+.seccion-opciones {
+  margin-top: 8px;
+  padding: 12px;
+  background: #fafbfc;
+  border: 1.5px solid #e2e6eb;
+  border-radius: 8px;
+}
+
+.opciones-lista {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.opcion-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.opcion-row input {
+  flex: 1;
+  margin: 0;
+}
+
+.opcion-row button {
+  padding: 9px 14px;
+  font-size: 13px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.add-opcion-btn {
+  margin-top: 8px;
+  padding: 9px 16px;
+  font-size: 13px;
+  background: linear-gradient(135deg, #17a2b8, #0c5460);
+  color: #fff;
+}
+
+.add-opcion-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(23, 162, 184, 0.4);
+}
+
+.aviso-info {
+  font-size: 13px;
+  color: #556;
+  background: #eef5ff;
+  border: 1px solid #cfe2ff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  line-height: 1.5;
+}
+
+/* ===== NUEVO: campo de etiqueta del input ===== */
+.input-label-wrap {
+  margin-top: 10px;
+}
+
+.input-label-wrap label {
+  margin-top: 0;
+}
+
+.input-label-wrap input {
+  margin-top: 4px;
+}
+
+.input-label-hint {
+  font-size: 12px;
+  color: #667;
+  margin-top: 4px;
+  font-style: italic;
+}
+
 .input-sugerencias-wrap {
   position: relative;
 }
@@ -341,7 +457,6 @@ button:disabled {
   font-size: 13px;
 }
 
-/* ===== NUEVO: barra de búsqueda ===== */
 .buscador-wrap {
   position: relative;
   margin-bottom: 14px;
@@ -399,7 +514,6 @@ button:disabled {
   margin-top: 10px;
 }
 
-/* Lista de modificaciones */
 .lista-mods { margin-top: 6px; }
 
 .mod-item {
@@ -441,11 +555,86 @@ button:disabled {
   margin-top: 2px;
 }
 
+.mod-item .mod-desc {
+  color: #556;
+  font-size: 13px;
+  margin-top: 4px;
+  word-break: break-word;
+  font-style: italic;
+}
+
+.mod-item .mod-badges {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.badge.select {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.badge.input {
+  background: #f3e5f5;
+  color: #6a1b9a;
+}
+
+.badge.input-label {
+  background: #fff3e0;
+  color: #b45309;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mod-item .mod-id-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
 .mod-item .mod-id {
   font-size: 11px;
   color: #99a;
   font-family: 'Courier New', monospace;
-  margin-top: 2px;
+  margin: 0;
+}
+
+.copiar-id-btn {
+  background: #eef5ff;
+  border: 1px solid #cfe2ff;
+  color: #1565c0;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+  font-family: inherit;
+}
+
+.copiar-id-btn:hover {
+  background: #dbe8ff;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0, 123, 255, 0.25);
+}
+
+.copiar-id-btn:active {
+  transform: translateY(0);
+  box-shadow: none;
 }
 
 .mod-item .mod-acciones {
@@ -459,13 +648,18 @@ button:disabled {
   font-size: 13px;
 }
 
-/* Edición inline */
 .mod-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.mod-edit-form .edit-row {
   display: flex;
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
-  width: 100%;
 }
 
 .mod-edit-form input {
@@ -473,9 +667,13 @@ button:disabled {
   margin: 0;
 }
 
+.mod-edit-form textarea {
+  margin: 0;
+}
+
 .mod-edit-form .btn-row {
   margin: 0;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 
 .mod-edit-form .btn-row button {
@@ -484,7 +682,6 @@ button:disabled {
   min-width: 0;
 }
 
-/* Estados vacíos */
 .vacio {
   background: #fff;
   border: 1px dashed #c7d0da;
@@ -496,7 +693,6 @@ button:disabled {
   margin-top: 10px;
 }
 
-/* Contador */
 .contador {
   color: #555;
   font-size: 14px;
@@ -504,7 +700,6 @@ button:disabled {
   font-weight: 600;
 }
 
-/* Error */
 .error-msg {
   color: #dc3545;
   font-size: 13px;
@@ -513,7 +708,6 @@ button:disabled {
   font-weight: 500;
 }
 
-/* Toast */
 #toast-container {
   position: fixed;
   bottom: 20px;
@@ -588,7 +782,6 @@ button:disabled {
 .toast.info { background: linear-gradient(135deg, #0c5460, #17a2b8); }
 .toast.warning { background: linear-gradient(135deg, #856404, #ffc107); color: #1a1a1a; }
 
-/* Loading */
 .loading {
   text-align: center;
   padding: 30px;
@@ -653,8 +846,39 @@ hr.mini {
       <div class="sugerencias-dropdown" id="sugerencias-dropdown"></div>
     </div>
 
+    <label for="nueva-descripcion">Descripción</label>
+    <textarea id="nueva-descripcion" placeholder="Describí qué incluye esta modificación..." maxlength="500"></textarea>
+
     <label for="nueva-precio">Precio ($)</label>
     <input type="number" id="nueva-precio" step="0.01" min="0" placeholder="0.00">
+
+    <label class="check-row" for="nueva-tiene-select">
+      <input type="checkbox" id="nueva-tiene-select" data-toggle-seccion="nueva-select-opciones" onchange="toggleSeccionPorCheckbox(this)">
+      <span>¿Quiere activarle un select?</span>
+    </label>
+
+    <div id="nueva-select-opciones" class="seccion-opciones" style="display:none;">
+      <label>Opciones del select</label>
+      <div class="opciones-lista" id="nueva-opciones-lista"></div>
+      <button type="button" class="add-opcion-btn" onclick="agregarOpcion('nueva-opciones-lista')">➕ Agregar opción</button>
+    </div>
+
+    <label class="check-row" for="nueva-tiene-input">
+      <input type="checkbox" id="nueva-tiene-input" data-toggle-seccion="nueva-input-config" onchange="toggleSeccionPorCheckbox(this)">
+      <span>¿Quiere activarle un Input?</span>
+    </label>
+
+    <div id="nueva-input-config" class="seccion-opciones" style="display:none;">
+      <div class="aviso-info">
+        Si activás el input, el <strong>cliente</strong> verá un campo de texto donde deberá escribir lo que desee
+        (por ejemplo, el color). La información que escriba se guardará automáticamente como nota del pedido.
+      </div>
+      <div class="input-label-wrap">
+        <label for="nueva-input-label">¿Qué le vas a pedir al usuario?</label>
+        <input type="text" id="nueva-input-label" placeholder="Ej: Escribí el color que deseás | ¿Qué objeto querés que te borremos?" maxlength="120" autocomplete="off">
+        <div class="input-label-hint">Este texto es el que va a ver el cliente arriba del campo.</div>
+      </div>
+    </div>
 
     <div class="error-msg" id="crear-error"></div>
 
@@ -668,7 +892,6 @@ hr.mini {
     <h2>📋 Modificaciones existentes</h2>
     <div class="contador" id="contador">Cargando...</div>
 
-    <!-- ===== NUEVO: barra de búsqueda ===== -->
     <div class="buscador-wrap">
       <span class="buscador-icon">🔍</span>
       <input type="text" id="buscador" placeholder="Buscar modificación por nombre..." autocomplete="off">
@@ -691,9 +914,6 @@ hr.mini {
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 <script>
-/* ============================================================
-   CONFIGURACIÓN FIREBASE (misma base que la web original)
-============================================================ */
 const firebaseConfig = {
   apiKey: "AIzaSyC0Jimi-JuSIF6R18xEB26gHmK2QhIHCKk",
   authDomain: "armadosstudios.firebaseapp.com",
@@ -707,9 +927,6 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const COL = db.collection("modificaciones");
 
-/* ============================================================
-   TOASTS
-============================================================ */
 function showToast(message, type = "info", duration = 4000) {
   const container = document.getElementById("toast-container");
   if (!container) { console.log("[Toast]", type, message); return; }
@@ -736,9 +953,6 @@ function showToast(message, type = "info", duration = 4000) {
   }, duration);
 }
 
-/* ============================================================
-   HELPERS
-============================================================ */
 function escapeHtml(s) {
   if (s === null || s === undefined) return "";
   return String(s)
@@ -755,7 +969,6 @@ function formatMoney(val) {
   return n.toLocaleString("es-AR");
 }
 
-/* Normaliza texto: minúsculas y sin tildes, para comparar mejor */
 function normalizarTexto(str) {
   return String(str)
     .toLowerCase()
@@ -765,15 +978,108 @@ function normalizarTexto(str) {
 }
 
 /* ============================================================
-   ESTADO GLOBAL
+   COPIAR ID AL PORTAPAPELES
 ============================================================ */
+async function copiarIdModificacion(id, nombre) {
+  const texto = String(id || "");
+  if (!texto) { showToast("No hay ID para copiar.", "warning"); return; }
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(texto);
+      showToast("ID copiado: " + texto + (nombre ? " (" + nombre + ")" : ""), "success");
+      return;
+    }
+  } catch (e) {
+    console.warn("Clipboard API falló, usando fallback:", e);
+  }
+
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = texto;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, texto.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    if (ok) showToast("ID copiado: " + texto + (nombre ? " (" + nombre + ")" : ""), "success");
+    else showToast("No se pudo copiar el ID.", "warning");
+  } catch (e) {
+    console.error("No se pudo copiar:", e);
+    showToast("No se pudo copiar el ID.", "error");
+  }
+}
+
 let modificacionesCache = [];
 let editandoId = null;
 let filtroBusqueda = "";
 
-/* ============================================================
-   CARGAR LISTA
-============================================================ */
+function toggleSeccionPorCheckbox(checkbox) {
+  if (!checkbox) return;
+  const targetId = checkbox.getAttribute("data-toggle-seccion");
+  if (!targetId) return;
+  const seccion = document.getElementById(targetId);
+  if (!seccion) return;
+
+  seccion.style.display = checkbox.checked ? "block" : "none";
+
+  if (checkbox.checked && targetId.endsWith("-select-opciones")) {
+    const lista = seccion.querySelector(".opciones-lista");
+    if (lista && lista.children.length === 0) {
+      agregarOpcion(lista.id);
+      agregarOpcion(lista.id);
+    }
+  }
+}
+
+function agregarOpcion(listaId, valor) {
+  const lista = document.getElementById(listaId);
+  if (!lista) return;
+
+  const row = document.createElement("div");
+  row.className = "opcion-row";
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "opcion-input";
+  input.placeholder = "Ej: Rojo, Azul, Verde...";
+  input.value = valor || "";
+  input.maxLength = 80;
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "danger small";
+  btn.textContent = "✕";
+  btn.title = "Eliminar opción";
+  btn.onclick = () => row.remove();
+
+  row.appendChild(input);
+  row.appendChild(btn);
+  lista.appendChild(row);
+
+  if (!valor) setTimeout(() => input.focus(), 30);
+}
+
+function recolectarOpciones(listaId) {
+  const lista = document.getElementById(listaId);
+  if (!lista) return [];
+  const opciones = [];
+  lista.querySelectorAll(".opcion-input").forEach(inp => {
+    const v = inp.value.trim();
+    if (v) opciones.push(v);
+  });
+  return opciones;
+}
+
+function limpiarOpciones(listaId) {
+  const lista = document.getElementById(listaId);
+  if (lista) lista.innerHTML = "";
+}
+
 async function cargarLista(mostrarToast = false) {
   const listaEl = document.getElementById("lista-modificaciones");
   const contadorEl = document.getElementById("contador");
@@ -791,7 +1097,12 @@ async function cargarLista(mostrarToast = false) {
       modificacionesCache.push({
         id: doc.id,
         nombre: d.nombre || doc.id,
-        precio: Number(d.precio) || 0
+        descripcion: d.descripcion || "",
+        precio: Number(d.precio) || 0,
+        tieneSelect: !!d.tieneSelect,
+        opcionesSelect: Array.isArray(d.opcionesSelect) ? d.opcionesSelect : [],
+        tieneInput: !!d.tieneInput,
+        inputLabel: d.inputLabel || ""
       });
     });
 
@@ -807,15 +1118,11 @@ async function cargarLista(mostrarToast = false) {
   }
 }
 
-/* ============================================================
-   RENDER LISTA (con filtro de búsqueda)
-============================================================ */
 function renderLista() {
   const listaEl = document.getElementById("lista-modificaciones");
   const contadorEl = document.getElementById("contador");
   const clearBtn = document.getElementById("buscador-clear");
 
-  // Mostrar/ocultar botón de limpiar
   if (clearBtn) clearBtn.classList.toggle("visible", filtroBusqueda.length > 0);
 
   const filtroNorm = normalizarTexto(filtroBusqueda);
@@ -852,32 +1159,113 @@ function renderLista() {
     }
   });
   listaEl.innerHTML = html;
+
+  vincularEventosEdicion();
 }
 
 function renderFilaNormal(m) {
+  let badges = "";
+  if (m.tieneSelect) badges += '<span class="badge select">Select</span>';
+  if (m.tieneInput) {
+    badges += '<span class="badge input">Input</span>';
+    if (m.inputLabel) {
+      badges += '<span class="badge input-label" title="' + escapeHtml(m.inputLabel) + '">📝 ' + escapeHtml(m.inputLabel) + '</span>';
+    }
+  }
+
+  const idSafe = escapeHtml(m.id);
+  const nombreSafe = escapeHtml(m.nombre.replace(/'/g, "\\'"));
+
   return (
-    '<div class="mod-item" data-id="' + escapeHtml(m.id) + '">' +
+    '<div class="mod-item" data-id="' + idSafe + '">' +
       '<div class="mod-info">' +
         '<div class="mod-nombre">' + escapeHtml(m.nombre) + '</div>' +
+        (m.descripcion ? '<div class="mod-desc">' + escapeHtml(m.descripcion) + '</div>' : '') +
         '<div class="mod-precio">$' + formatMoney(m.precio) + '</div>' +
-        '<div class="mod-id">ID: ' + escapeHtml(m.id) + '</div>' +
+        (badges ? '<div class="mod-badges">' + badges + '</div>' : '') +
+        '<div class="mod-id-row">' +
+          '<div class="mod-id">ID: ' + idSafe + '</div>' +
+          '<button class="copiar-id-btn" title="Copiar ID" ' +
+            'onclick="copiarIdModificacion(\'' + idSafe + '\', \'' + nombreSafe + '\')">📋</button>' +
+        '</div>' +
       '</div>' +
       '<div class="mod-acciones">' +
-        '<button class="warning small" onclick="iniciarEdicion(\'' + escapeHtml(m.id) + '\')">✏️ Editar</button>' +
-        '<button class="danger small" onclick="eliminarModificacion(\'' + escapeHtml(m.id) + '\', \'' + escapeHtml(m.nombre.replace(/'/g, "\\'")) + '\')">🗑 Eliminar</button>' +
+        '<button class="warning small" onclick="iniciarEdicion(\'' + idSafe + '\')">✏️ Editar</button>' +
+        '<button class="danger small" onclick="eliminarModificacion(\'' + idSafe + '\', \'' + nombreSafe + '\')">🗑 Eliminar</button>' +
       '</div>' +
     '</div>'
   );
 }
 
 function renderFilaEdicion(m) {
+  const id = escapeHtml(m.id);
+  const selectChecked = m.tieneSelect ? "checked" : "";
+  const inputChecked = m.tieneInput ? "checked" : "";
+
+  let opcionesHtml = "";
+  if (m.tieneSelect && m.opcionesSelect && m.opcionesSelect.length > 0) {
+    m.opcionesSelect.forEach(o => {
+      opcionesHtml +=
+        '<div class="opcion-row">' +
+          '<input type="text" class="opcion-input" value="' + escapeHtml(o) + '" maxlength="80">' +
+          '<button type="button" class="danger small" onclick="this.parentElement.remove()">✕</button>' +
+        '</div>';
+    });
+  } else if (m.tieneSelect) {
+    opcionesHtml =
+      '<div class="opcion-row">' +
+        '<input type="text" class="opcion-input" placeholder="Ej: Rojo, Azul, Verde..." maxlength="80">' +
+        '<button type="button" class="danger small" onclick="this.parentElement.remove()">✕</button>' +
+      '</div>' +
+      '<div class="opcion-row">' +
+        '<input type="text" class="opcion-input" placeholder="Ej: Rojo, Azul, Verde..." maxlength="80">' +
+        '<button type="button" class="danger small" onclick="this.parentElement.remove()">✕</button>' +
+      '</div>';
+  }
+
+  const opcionesListaId = "edit-opciones-lista-" + id;
+  const selectSeccionId = "edit-select-seccion-" + id;
+  const inputSeccionId = "edit-input-seccion-" + id;
+
   return (
-    '<div class="mod-item" data-id="' + escapeHtml(m.id) + '">' +
+    '<div class="mod-item" data-id="' + id + '">' +
       '<div class="mod-edit-form">' +
-        '<input type="text" id="edit-nombre-' + escapeHtml(m.id) + '" value="' + escapeHtml(m.nombre) + '" placeholder="Nombre" maxlength="80">' +
-        '<input type="number" id="edit-precio-' + escapeHtml(m.id) + '" value="' + m.precio + '" step="0.01" min="0" placeholder="Precio">' +
+        '<div class="edit-row">' +
+          '<input type="text" id="edit-nombre-' + id + '" value="' + escapeHtml(m.nombre) + '" placeholder="Nombre" maxlength="80">' +
+          '<input type="number" id="edit-precio-' + id + '" value="' + m.precio + '" step="0.01" min="0" placeholder="Precio">' +
+        '</div>' +
+        '<textarea id="edit-descripcion-' + id + '" placeholder="Descripción..." maxlength="500">' + escapeHtml(m.descripcion || "") + '</textarea>' +
+
+        '<label class="check-row" for="edit-tiene-select-' + id + '">' +
+          '<input type="checkbox" id="edit-tiene-select-' + id + '" ' + selectChecked + ' data-toggle-seccion="' + selectSeccionId + '">' +
+          '<span>¿Quiere activarle un select?</span>' +
+        '</label>' +
+
+        '<div id="' + selectSeccionId + '" class="seccion-opciones" style="display:' + (m.tieneSelect ? "block" : "none") + ';">' +
+          '<label>Opciones del select</label>' +
+          '<div class="opciones-lista" id="' + opcionesListaId + '">' + opcionesHtml + '</div>' +
+          '<button type="button" class="add-opcion-btn" onclick="agregarOpcion(\'' + opcionesListaId + '\')">➕ Agregar opción</button>' +
+        '</div>' +
+
+        '<label class="check-row" for="edit-tiene-input-' + id + '">' +
+          '<input type="checkbox" id="edit-tiene-input-' + id + '" ' + inputChecked + ' data-toggle-seccion="' + inputSeccionId + '">' +
+          '<span>¿Quiere activarle un Input?</span>' +
+        '</label>' +
+
+        '<div id="' + inputSeccionId + '" class="seccion-opciones" style="display:' + (m.tieneInput ? "block" : "none") + ';">' +
+          '<div class="aviso-info">' +
+            'Si activás el input, el <strong>cliente</strong> verá un campo de texto donde deberá escribir lo que desee ' +
+            '(por ejemplo, el color). La información que escriba se guardará automáticamente como nota del pedido.' +
+          '</div>' +
+          '<div class="input-label-wrap">' +
+            '<label for="edit-input-label-' + id + '">¿Qué le vas a pedir al usuario?</label>' +
+            '<input type="text" id="edit-input-label-' + id + '" value="' + escapeHtml(m.inputLabel || "") + '" placeholder="Ej: Escribí el color que deseás | ¿Qué objeto querés que te borremos?" maxlength="120" autocomplete="off">' +
+            '<div class="input-label-hint">Este texto es el que va a ver el cliente arriba del campo.</div>' +
+          '</div>' +
+        '</div>' +
+
         '<div class="btn-row">' +
-          '<button class="success small" onclick="guardarEdicion(\'' + escapeHtml(m.id) + '\')">💾 Guardar</button>' +
+          '<button class="success small" onclick="guardarEdicion(\'' + id + '\')">💾 Guardar</button>' +
           '<button class="primary small" onclick="cancelarEdicion()">✖ Cancelar</button>' +
         '</div>' +
       '</div>' +
@@ -885,9 +1273,14 @@ function renderFilaEdicion(m) {
   );
 }
 
-/* ============================================================
-   BARRA DE BÚSQUEDA
-============================================================ */
+function vincularEventosEdicion() {
+  document.querySelectorAll(".mod-edit-form input[type='checkbox'][data-toggle-seccion]").forEach(cb => {
+    if (cb.dataset.bound === "1") return;
+    cb.dataset.bound = "1";
+    cb.addEventListener("change", () => toggleSeccionPorCheckbox(cb));
+  });
+}
+
 function limpiarBuscador() {
   const input = document.getElementById("buscador");
   input.value = "";
@@ -896,23 +1289,18 @@ function limpiarBuscador() {
   input.focus();
 }
 
-/* ============================================================
-   SUGERENCIAS EN INPUT DE CREACIÓN
-============================================================ */
 function renderSugerencias() {
   const input = document.getElementById("nueva-nombre");
   const dropdown = document.getElementById("sugerencias-dropdown");
   const texto = input.value.trim();
   const textoNorm = normalizarTexto(texto);
 
-  // Si no hay texto suficiente, ocultar
   if (textoNorm.length < 2) {
     dropdown.classList.remove("visible");
     dropdown.innerHTML = "";
     return;
   }
 
-  // Buscar coincidencias (parciales) en la caché
   const coincidencias = modificacionesCache.filter(m =>
     normalizarTexto(m.nombre).includes(textoNorm)
   );
@@ -952,17 +1340,23 @@ function ocultarSugerencias() {
   dropdown.classList.remove("visible");
 }
 
-/* ============================================================
-   CREAR
-============================================================ */
 async function crearModificacion() {
   const nombreEl = document.getElementById("nueva-nombre");
+  const descripcionEl = document.getElementById("nueva-descripcion");
   const precioEl = document.getElementById("nueva-precio");
+  const tieneSelectEl = document.getElementById("nueva-tiene-select");
+  const tieneInputEl = document.getElementById("nueva-tiene-input");
+  const inputLabelEl = document.getElementById("nueva-input-label");
   const errEl = document.getElementById("crear-error");
   const btn = document.getElementById("btn-crear");
 
   const nombre = nombreEl.value.trim();
+  const descripcion = descripcionEl.value.trim();
   let precio = parseFloat(precioEl.value);
+  const tieneSelect = !!(tieneSelectEl && tieneSelectEl.checked);
+  const opcionesSelect = tieneSelect ? recolectarOpciones("nueva-opciones-lista") : [];
+  const tieneInput = !!(tieneInputEl && tieneInputEl.checked);
+  const inputLabel = tieneInput && inputLabelEl ? inputLabelEl.value.trim() : "";
 
   errEl.textContent = "";
   ocultarSugerencias();
@@ -979,7 +1373,17 @@ async function crearModificacion() {
     return;
   }
 
-  // Evitar duplicados por nombre (case-insensitive, sin tildes)
+  if (tieneSelect && opcionesSelect.length === 0) {
+    errEl.textContent = "Si activás un select, agregá al menos una opción.";
+    return;
+  }
+
+  if (tieneInput && !inputLabel) {
+    errEl.textContent = "Si activás un input, escribí qué le vas a pedir al usuario (ej: 'Escribí el color que deseás').";
+    if (inputLabelEl) inputLabelEl.focus();
+    return;
+  }
+
   const dup = modificacionesCache.find(m => normalizarTexto(m.nombre) === normalizarTexto(nombre));
   if (dup) {
     errEl.textContent = "Ya existe una modificación con ese nombre (ID: " + dup.id + ").";
@@ -992,14 +1396,26 @@ async function crearModificacion() {
   try {
     const ref = await COL.add({
       nombre,
+      descripcion,
       precio,
+      tieneSelect,
+      opcionesSelect,
+      tieneInput,
+      inputLabel,
       creadoEn: new Date().toISOString()
     });
 
     showToast("Modificación '" + nombre + "' creada (ID: " + ref.id + ").", "success");
 
     nombreEl.value = "";
+    descripcionEl.value = "";
     precioEl.value = "";
+    if (tieneSelectEl) tieneSelectEl.checked = false;
+    if (tieneInputEl) tieneInputEl.checked = false;
+    if (inputLabelEl) inputLabelEl.value = "";
+    document.getElementById("nueva-select-opciones").style.display = "none";
+    document.getElementById("nueva-input-config").style.display = "none";
+    limpiarOpciones("nueva-opciones-lista");
     nombreEl.focus();
 
     await cargarLista(false);
@@ -1013,9 +1429,6 @@ async function crearModificacion() {
   }
 }
 
-/* ============================================================
-   EDITAR
-============================================================ */
 function iniciarEdicion(id) {
   editandoId = id;
   renderLista();
@@ -1032,11 +1445,22 @@ function cancelarEdicion() {
 
 async function guardarEdicion(id) {
   const nombreEl = document.getElementById("edit-nombre-" + id);
+  const descripcionEl = document.getElementById("edit-descripcion-" + id);
   const precioEl = document.getElementById("edit-precio-" + id);
+  const tieneSelectEl = document.getElementById("edit-tiene-select-" + id);
+  const tieneInputEl = document.getElementById("edit-tiene-input-" + id);
+  const inputLabelEl = document.getElementById("edit-input-label-" + id);
+  const opcionesListaId = "edit-opciones-lista-" + id;
+
   if (!nombreEl || !precioEl) return;
 
   const nombre = nombreEl.value.trim();
+  const descripcion = descripcionEl ? descripcionEl.value.trim() : "";
   let precio = parseFloat(precioEl.value);
+  const tieneSelect = !!(tieneSelectEl && tieneSelectEl.checked);
+  const opcionesSelect = tieneSelect ? recolectarOpciones(opcionesListaId) : [];
+  const tieneInput = !!(tieneInputEl && tieneInputEl.checked);
+  const inputLabel = tieneInput && inputLabelEl ? inputLabelEl.value.trim() : "";
 
   if (!nombre) {
     showToast("El nombre no puede estar vacío.", "warning");
@@ -1050,7 +1474,17 @@ async function guardarEdicion(id) {
     return;
   }
 
-  // Evitar duplicados por nombre (excluyendo el propio)
+  if (tieneSelect && opcionesSelect.length === 0) {
+    showToast("Si activás un select, agregá al menos una opción.", "warning");
+    return;
+  }
+
+  if (tieneInput && !inputLabel) {
+    showToast("Si activás un input, escribí qué le vas a pedir al usuario.", "warning");
+    if (inputLabelEl) inputLabelEl.focus();
+    return;
+  }
+
   const dup = modificacionesCache.find(
     m => m.id !== id && normalizarTexto(m.nombre) === normalizarTexto(nombre)
   );
@@ -1062,7 +1496,12 @@ async function guardarEdicion(id) {
   try {
     await COL.doc(id).update({
       nombre,
+      descripcion,
       precio,
+      tieneSelect,
+      opcionesSelect,
+      tieneInput,
+      inputLabel,
       actualizadoEn: new Date().toISOString()
     });
 
@@ -1075,15 +1514,12 @@ async function guardarEdicion(id) {
   }
 }
 
-/* ============================================================
-   ELIMINAR
-============================================================ */
 async function eliminarModificacion(id, nombre) {
   const ok = confirm(
     "¿Seguro que querés eliminar la modificación?\n\n" +
     "Nombre: " + nombre + "\n" +
     "ID: " + id + "\n\n" +
-    "Esta acción no se puede deshacer. Los pedidos existentes que ya usaban esta modificación NO se verán afectados (guardan una copia del nombre y precio)."
+    "Esta acción no se puede deshacer. Los pedidos existentes que ya usaban esta modificación NO se verán afectados."
   );
   if (!ok) return;
 
@@ -1098,25 +1534,18 @@ async function eliminarModificacion(id, nombre) {
   }
 }
 
-/* ============================================================
-   INICIALIZACIÓN
-============================================================ */
 window.addEventListener("DOMContentLoaded", () => {
   cargarLista(false);
 
-  // ===== Buscador =====
   const buscador = document.getElementById("buscador");
   buscador.addEventListener("input", () => {
     filtroBusqueda = buscador.value;
     renderLista();
   });
   buscador.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      limpiarBuscador();
-    }
+    if (e.key === "Escape") limpiarBuscador();
   });
 
-  // ===== Input de creación con sugerencias =====
   const nuevaNombre = document.getElementById("nueva-nombre");
   const nuevaPrecio = document.getElementById("nueva-precio");
   const dropdown = document.getElementById("sugerencias-dropdown");
@@ -1126,14 +1555,12 @@ window.addEventListener("DOMContentLoaded", () => {
     if (nuevaNombre.value.trim().length >= 2) renderSugerencias();
   });
 
-  // Cerrar dropdown al hacer clic fuera
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".input-sugerencias-wrap")) {
       ocultarSugerencias();
     }
   });
 
-  // Navegación con teclado en el dropdown
   nuevaNombre.addEventListener("keydown", (e) => {
     const items = dropdown.querySelectorAll(".sugerencia-item");
     const activo = dropdown.querySelector(".sugerencia-item.activa");
